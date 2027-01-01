@@ -1,7 +1,7 @@
 Package: agriGLMflow
 Type: Package
 Title: Unified Generalized, Mixed and Distributional Modelling Workflows for Agricultural Experiments
-Version: 0.1.0
+Version: 1.0.0
 Authors@R: c(
     person(
       given = c("Walter", "Esfrain"),
@@ -30,52 +30,56 @@ License: GPL-3
 URL: https://github.com/wep69/agriGLMflow
 BugReports: https://github.com/wep69/agriGLMflow/issues
 Encoding: UTF-8
+LazyData: true
 Depends: R (>= 4.1.0)
 Imports:
     stats,
     utils,
     methods,
+    grDevices,
+    tools,
+    parallel,
     rlang
 Suggests:
-    cli,
     ggplot2,
     glmmTMB,
     lme4,
+    reformulas,
     GLMMadaptive,
     gamlss,
+    gamlss2,
     gamlss.dist,
-    gamlss.inf,
+    distributions3,
     VGAM,
     ordinal,
     betareg,
     brglm2,
+    detectseparation,
     emmeans,
     DHARMa,
-    performance,
     marginaleffects,
-    ggeffects,
     mgcv,
-    MASS,
     minpack.lm,
-    segmented,
-    drc,
-    broom,
-    broom.mixed,
     parameters,
-    modelsummary,
+    flextable,
+    officer,
+    openxlsx,
     multcomp,
     multcompView,
-    spaMM,
-    agridat,
-    patchwork,
-    ggdist,
     rmarkdown,
     knitr,
     quarto,
     testthat (>= 3.0.0),
     vdiffr,
-    covr,
-    withr
+    svglite,
+    boot,
+    clubSandwich,
+    brms,
+    loo,
+    pbkrtest,
+    statmod,
+    pkgdown
+Additional_repositories: https://gamlss-dev.r-universe.dev
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 RoxygenNote: 7.3.2

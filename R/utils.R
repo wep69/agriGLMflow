@@ -28,10 +28,12 @@
     # character string (e.g. response = resp_name where resp_name = "insects"),
     # return that value.  Otherwise treat the symbol itself as the column name.
     val <- try(eval(expr, envir = env), silent = TRUE)
+    if (!inherits(val, "try-error") && is.null(val)) return(if (allow_null) NULL else character())
     if (!inherits(val, "try-error") && is.character(val)) return(val)
     return(as.character(expr))
   }
   val <- try(eval(expr, envir = env), silent = TRUE)
+  if (!inherits(val, "try-error") && is.null(val)) return(if (allow_null) NULL else character())
   if (!inherits(val, "try-error") && is.character(val)) return(val)
   txt <- paste(deparse(expr), collapse = "")
   if (startsWith(txt, "c(")) {
@@ -354,3 +356,21 @@
     arg, paste(class(x), collapse = "/")))
 }
 
+# Fixed-effects part of a mixed-model formula, without random-effect bars.
+# `nobars()` moved from lme4 to the reformulas package; prefer reformulas
+# when installed and fall back to lme4 (already required for the fitted
+# mixed model) so existing workflows do not break. Call sites in
+# Call sites in anodev-mixed/anodev-variance use this helper.
+# directly and should switch to this helper in the anodev front.
+.nobars_fixed <- function(formula) {
+  if (requireNamespace("reformulas", quietly = TRUE)) {
+    return(reformulas::nobars(formula))
+  }
+  if (requireNamespace("lme4", quietly = TRUE)) {
+    return(lme4::nobars(formula))
+  }
+  .agri_abort(paste0(
+    "Package 'reformulas' (or 'lme4') is required to extract the ",
+    "fixed-effects formula. Install it with install.packages('reformulas')."
+  ))
+}

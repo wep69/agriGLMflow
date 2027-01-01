@@ -28,7 +28,7 @@ def lex_balance(path):
     if quote: errors.append(f'{path.relative_to(ROOT)}: unterminated quote {quote}')
     if stack: errors.append(f'{path.relative_to(ROOT)}: unclosed delimiters {stack[-5:]}')
 
-rfiles=list((ROOT/'R').glob('*.R'))+list((ROOT/'tests').rglob('*.R'))+list((ROOT/'data').glob('*.R'))+list((ROOT/'inst/simulation').glob('*.R'))
+rfiles=list((ROOT/'R').glob('*.R'))+list((ROOT/'tests').rglob('*.R'))+list((ROOT/'data').glob('*.R'))+list((ROOT/'inst/simulation').glob('*.R'))+list((ROOT/'inst/examples').glob('*.R'))+list((ROOT/'tools').glob('*.R'))
 for f in rfiles: lex_balance(f)
 
 # exports must be defined

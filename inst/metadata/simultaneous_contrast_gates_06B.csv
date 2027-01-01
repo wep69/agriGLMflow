@@ -1,0 +1,11 @@
+gate,criterion,status
+SC01,Tukey tests and simultaneous intervals agree with native emmeans,pending_local_R
+SC02,Dunnett control and mvt agree with native emmeans,pending_local_R
+SC03,Multivariate normal single-step tests agree with multcomp,pending_local_R
+SC04,Grouped planned contrasts preserve level order and original covariance,pending_local_R
+SC05,Global and family adjustments agree with stats p.adjust,pending_local_R
+SC06,Incompatible pooling and unavailable cells block inference,pending_local_R
+SC07,Grouped binomial denominator and response odds ratio preserved,pending_local_R
+SC08,Private RNG restored after multivariate integration,pending_local_R
+SC09,Verify interval adjustment and coverage under each supported method,pending_local_R
+SC10,Verify mixed model calibration and hierarchy in factorial count and binomial responses,pending_local_R

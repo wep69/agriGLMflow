@@ -1,0 +1,6 @@
+gate,requirement,validation,status
+CLD23,Explicit opt-in and no omnibus P gate,Workflow integration tests with invalid Anodev and independent request,pending_local
+CLD24,Complete family and pair provenance,Direct agri_factorial_cld comparison for count and grouped binomial,pending_local
+CLD25,Preserve legacy fields and no implicit figures,Workflow result contract and posthoc FALSE tests,pending_local
+CLD26,Unavailable requests retain model or record no model,Failure isolation and select FALSE tests,pending_local
+CLD27,Report preserves compound letter delimiter and exploratory status,Markdown report integration tests,pending_local

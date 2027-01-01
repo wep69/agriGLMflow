@@ -1,0 +1,26 @@
+file,title,r_chunks,unresolved_call_names,runtime_status
+pt-01-introducao.Rmd,Introdução ao agriGLMflow,10,,pending_local
+pt-02-delineamentos.Rmd,Delineamentos agronômicos,2,,pending_local
+pt-03-familias.Rmd,Escolha ampliada de famílias,1,,pending_local
+pt-04-vgam.Rmd,VGAM no agriGLMflow,3,,pending_local
+pt-05-guia-integrado.Rmd,Guia integrado da versão candidata,8,,pending_local
+v01-introduction.Rmd,Introduction to agriGLMflow,2,,pending_local
+v02-designs.Rmd,Experimental designs,2,,pending_local
+v03-hierarchical-designs.Rmd,Hierarchical agricultural designs,4,,pending_local
+v04-count-data.Rmd,"Count data and Poisson, dispersion and zeros",2,,pending_local
+v05-proportions.Rmd,Binomial and proportional responses,3,,pending_local
+v06-positive.Rmd,Positive continuous responses,2,,pending_local
+v07-gamlss.Rmd,GAMLSS and distributional regression,5,,pending_local
+v08-ordinal.Rmd,Ordinal responses,3,,pending_local
+v09-regression.Rmd,Quantitative treatments and dose-response,2,,pending_local
+v10-multiple-comparisons.Rmd,Multiple comparisons and planned contrasts,4,,pending_local
+v11-diagnostics.Rmd,Model diagnostics,4,,pending_local
+v12-repeated.Rmd,Repeated measurements,2,,pending_local
+v13-multienvironment.Rmd,Multi-environment experiments,3,,pending_local
+v14-graphics.Rmd,Scientific graphics and reporting,5,,pending_local
+v15-simulation-power.Rmd,"Simulation, bootstrap and power",5,,pending_local
+v16-advanced-engines.Rmd,Advanced engines and routing,2,,pending_local
+v17-reproducible.Rmd,Reproducible agricultural workflows,9,,pending_local
+v18-vgam.Rmd,"Vector, multinomial and compositional models with VGAM",7,,pending_local
+v19-state-of-the-art.Rmd,"State of the art, ecosystem comparison, and rationale for agriGLMflow",1,,pending_local
+v20-integrated-guide.Rmd,Integrated candidate release guide,8,,pending_local

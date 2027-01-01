@@ -1,3 +1,5 @@
+> Historical record for version 0.1.0. Runtime validation has not been reproduced in the current environment. See the accompanying audit evidence for actual command results.
+
 # agriGLMflow Package Handoff Document
 
 ## Package Overview

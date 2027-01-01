@@ -1,0 +1,424 @@
+\documentclass[9pt,a4paper,landscape]{article}
+\usepackage[margin=1.1cm]{geometry}
+\usepackage{xcolor}
+\usepackage{multicol}
+\usepackage{fancyvrb}
+\usepackage{hyperref}
+\definecolor{agriblue}{HTML}{0072B2}
+\definecolor{agridark}{HTML}{17351F}
+\definecolor{agrilight}{HTML}{EAF3F8}
+\DefineVerbatimEnvironment{Code}{Verbatim}{fontsize=\scriptsize,frame=single,rulecolor=\color{agriblue},framesep=2pt}
+\setlength{\parindent}{0pt}
+\pagestyle{empty}
+\begin{document}
+{\color{agridark}\Large\bfseries agriGLMflow 1.0.0 --- Cheatsheet}\hfill {\color{agriblue}\bfseries 97 exported functions}\\
+{\small Design-aware generalized, mixed and distributional modelling for agricultural experiments. Signatures verbatim from the manual (\texttt{man/*.Rd}). Design first; response support restricts families; engines never drop experimental-unit structure; decisions are audited. Estimands (typical-unit vs population-marginal), experimental-unit counts and the \texttt{few\_blocks} flag travel with every number.}
+\vspace{4pt}
+\begin{multicols}{2}
+
+{\color{agriblue}\bfseries Adjust a prespecified family of hypotheses across responses}\par
+{\small\texttt{agri\_adjust\_responses}}\par
+\begin{Code}
+agri_adjust_responses(object, hypotheses,
+  adjust = c("holm", "bonferroni", "BH", "BY"), alpha = 0.05,
+  missing = c("block", "conservative"), family_id = "across_responses")
+\end{Code}
+{\color{agriblue}\bfseries Descriptive parametric stability of factorial compact-letter decisions}\par
+{\small\texttt{agri\_bootstrap\_cld}}\par
+\begin{Code}
+agri_bootstrap_cld(object, factors, focal = factors, adjust = "tukey",
+  scope = c("family", "global"), alpha = 0.05, R = 1000L,
+  seed = 123L, workers = 1L, language = c("en", "pt"))
+\end{Code}
+{\color{agriblue}\bfseries Pointwise bootstrap intervals for fixed-reference estimands}\par
+{\small\texttt{agri\_bootstrap\_intervals}}\par
+\begin{Code}
+agri_bootstrap_intervals(object, method = c("percentile", "bca",
+    "transformed", "t"),
+  level = 0.95, means = NULL, contrasts = NULL, ratios = NULL,
+  odds_ratios = NULL)
+\end{Code}
+{\color{agriblue}\bfseries Parametric bootstrap for distributional and category predictions}\par
+{\small\texttt{agri\_distribution\_bootstrap}}\par
+\begin{Code}
+agri_distribution_bootstrap(object, newdata = NULL,
+  type = c("parameter", "quantile", "cdf", "category", "response"),
+  probs = c(.05, .5, .95), threshold = NULL, R = 1000L,
+  seed = 123L, workers = 1L)
+\end{Code}
+{\color{agriblue}\bfseries Export individual response workbooks}\par
+{\small\texttt{agri\_export\_responses}}\par
+\begin{Code}
+agri_export_responses(object, directory, language = NULL,
+  digits = 3L, p_digits = 4L, overwrite = FALSE)
+\end{Code}
+{\color{agriblue}\bfseries Export a common publication snapshot in multiple formats}\par
+{\small\texttt{agri\_export\_table\_batch}}\par
+\begin{Code}
+agri_export_table_batch(object, directory,
+  formats = c("docx", "html", "xlsx", "tex"), stem = "tables",
+  tables = NULL, language = NULL, digits = 3L, p_digits = 4L,
+  title = NULL, overwrite = FALSE, landscape = TRUE)
+\end{Code}
+{\color{agriblue}\bfseries Export recorded publication tables to Word, HTML, Excel or LaTeX}\par
+{\small\texttt{agri\_export\_tables}}\par
+\begin{Code}
+agri_export_tables(object, path, format = c("docx", "html", "xlsx", "tex"),
+  tables = NULL, separate = FALSE, language = NULL, digits = 3L,
+  p_digits = 4L, title = NULL, overwrite = FALSE, landscape = TRUE)
+\end{Code}
+{\color{agriblue}\bfseries Compact letters for factorial simple effects}\par
+{\small\texttt{agri\_factorial\_cld}}\par
+\begin{Code}
+agri_factorial_cld(object, factors, focal = factors, adjust = "tukey",
+  alpha = 0.05, scale = c("response", "link"), level = 0.95,
+  language = c("en", "pt"), ..., scope = c("family", "global"))
+\end{Code}
+{\color{agriblue}\bfseries Independent response workflows under a common experimental design}\par
+{\small\texttt{agri\_multiresponse}}\par
+\begin{Code}
+agri_multiresponse(data, responses, treatment = NULL,
+  design = c("crd", "rcbd", "factorial", "split_plot", "split_split",
+    "strip_plot", "repeated", "multi_environment"),
+  design_args = list(), response_args = list(), workflow_args = list(),
+  seed = 123L, workers = 1L, adjustment_args = NULL)
+\end{Code}
+{\color{agriblue}\bfseries Consolidate publication tables for multiple responses}\par
+{\small\texttt{agri\_multiresponse\_tables}}\par
+\begin{Code}
+agri_multiresponse_tables(object, adjustment = NULL, factors = NULL,
+  language = c("en", "pt"), digits = 3L, p_digits = 4L,
+  style = c("full", "journal", "compact"))
+\end{Code}
+{\color{agriblue}\bfseries Planned contrasts with explicit multiplicity control}\par
+{\small\texttt{agri\_planned\_contrasts}}\par
+\begin{Code}
+agri_planned_contrasts(object, specs, coefficients, adjust = "holm",
+  alpha = 0.05, scale = c("link", "response"), level = 1 - alpha, ...,
+  equivalence_margin = NULL, equivalence_bounds = NULL,
+  equivalence_alpha = 0.05)
+\end{Code}
+{\color{agriblue}\bfseries Plot recorded inference for multiple responses}\par
+{\small\texttt{agri\_plot\_multiresponse}}\par
+\begin{Code}
+agri_plot_multiresponse(object, type = c("significance", "forest"),
+  adjustment = NULL, language = c("en", "pt"),
+  palette = "okabe_ito", colour = NULL)
+\end{Code}
+{\color{agriblue}\bfseries Prepare scientific publication tables from recorded results}\par
+{\small\texttt{agri\_publication\_tables}}\par
+\begin{Code}
+agri_publication_tables(object, language = c("en", "pt"),
+  digits = 3L, p_digits = 4L,
+  style = c("full", "journal", "compact"))
+\end{Code}
+{\color{agriblue}\bfseries Export a collection of scientific figures}\par
+{\small\texttt{agri\_save\_plots}}\par
+\begin{Code}
+agri_save_plots(object, directory, formats = c("pdf", "svg", "png", "tiff"),
+  width = 18, height = 16, dpi = 600, overwrite = FALSE)
+\end{Code}
+{\color{agriblue}\bfseries Explicit simultaneous contrast families}\par
+{\small\texttt{agri\_simultaneous\_contrasts}}\par
+\begin{Code}
+agri_simultaneous_contrasts(object, focal, by = NULL,
+  method = c("pairwise", "dunnett", "planned"), coefficients = NULL,
+  control = NULL, adjust = NULL, scope = c("family", "global"),
+  alpha = 0.05, level = 1 - alpha,
+  intervals = c("auto", "pointwise", "bonferroni", "mvt"),
+  scale = c("response", "link"), seed = 123L, ...)
+\end{Code}
+{\color{agriblue}\bfseries Boundary test for one random intercept variance}\par
+{\small\texttt{agri\_variance\_test}}\par
+\begin{Code}
+agri_variance_test(object, method = c("bootstrap", "mixture"),
+  B = 999L, seed = 123L, language = "en")
+\end{Code}
+{\color{agriblue}\bfseries Graphics for stored bootstrap results}\par
+{\small\texttt{agri\_plot\_bootstrap, agri\_plot\_cld\_stability}}\par
+\begin{Code}
+agri_plot_bootstrap(object, estimands = NULL, language = c("en", "pt"),
+    palette = "okabe_ito", colour = NULL)
+agri_plot_cld_stability(object, families = NULL, language = c("en", "pt"),
+    palette = "blues", colour = NULL)
+\end{Code}
+{\color{agriblue}\bfseries Define and validate agricultural experimental designs}\par
+{\small\texttt{agri\_design, agri\_validate\_design, agri\_design\_formula, agri\_design\_info}}\par
+\begin{Code}
+agri_design(data,
+  design = c("crd", "rcbd", "latin_square", "factorial",
+    "split_plot", "split_split", "strip_plot", "repeated",
+    "multi_environment", "generic"),
+  treatment = NULL, block = NULL, row = NULL, column = NULL,
+  whole_plot_factor = NULL, subplot_factor = NULL,
+  subsubplot_factor = NULL, whole_plot_id = NULL,
+  subplot_id = NULL, strip_A = NULL, strip_B = NULL,
+  strip_A_id = NULL, strip_B_id = NULL, subject = NULL,
+  time = NULL, environment = NULL, genotype = NULL,
+  replication = NULL, block_effect = c("random", "fixed"),
+  genotype_effect = c("fixed", "random"),
+  environment_effect = c("fixed", "random"),
+  interaction_effect = c("fixed", "random"),
+  covariance = c("independence", "ar1", "cs", "toeplitz",
+    "unstructured"),
+  random = NULL, fixed = NULL, ...)
+agri_validate_design(design, strict = TRUE)
+agri_design_formula(design, response)
+agri_design_info(design)
+\end{Code}
+{\color{agriblue}\bfseries Unified diagnostics for generalized agricultural models}\par
+{\small\texttt{agri\_diagnose, agri\_check\_convergence, agri\_check\_dispersion, agri\_check\_zeros, agri\_check\_residuals, agri\_check\_random, agri\_check\_influence, agri\_check\_dependence}}\par
+\begin{Code}
+agri_diagnose(object, simulate = FALSE, nsim = 250L, time = NULL, cluster =
+    NULL, seed = 123, ...,
+  dharma_mode = c("conditional", "unconditional", "backend_default"),
+    spatial = NULL)
+agri_check_convergence(object, ...)
+agri_check_dispersion(object, ...)
+agri_check_zeros(object, ...)
+agri_check_residuals(object, ...)
+agri_check_random(object, ...)
+agri_check_influence(object, ...)
+agri_check_dependence(object, ...)
+\end{Code}
+{\color{agriblue}\bfseries Conditional distribution predictions and descriptive GAIC}\par
+{\small\texttt{agri\_distribution\_predict, agri\_gaic}}\par
+\begin{Code}
+agri_distribution_predict(object, newdata = NULL,
+  type = c("parameter", "quantile", "cdf"),
+  probs = c(0.025, 0.5, 0.975), threshold = NULL,
+  draws = 0L, level = 0.95, seed = 123L)
+agri_gaic(..., models = NULL, k = 2)
+\end{Code}
+{\color{agriblue}\bfseries Inspect modelling engines and optional dependencies}\par
+{\small\texttt{agri\_engines, agri\_dependencies}}\par
+\begin{Code}
+agri_engines()
+agri_dependencies()
+\end{Code}
+{\color{agriblue}\bfseries Post-model inference, contrasts, trends and predictions}\par
+{\small\texttt{agri\_anova, agri\_means, agri\_contrasts, agri\_trends, agri\_simple\_effects, agri\_interaction\_contrast, agri\_effects, agri\_predict, agri\_cld}}\par
+\begin{Code}
+agri_anova(object, ..., type = NULL, test = NULL,
+  component = NULL, language = "en")
+agri_means(object, specs, scale = c("response", "link"),
+  adjust = "tukey", at = list(), level = 0.95,
+  bootstrap = 0L, ..., bootstrap_seed = 123L, bootstrap_workers = 1L,
+  df_method = c("asymptotic", "satterthwaite", "kenward-roger"),
+  cluster = NULL, cluster_type = c("CR2", "CR1", "CR0"))
+agri_contrasts(object, specs = NULL, method = "pairwise",
+  adjust = "tukey", scale = c("response", "link"),
+  weights = NULL, control = NULL, bootstrap = 0L, ...,
+  bootstrap_seed = 123L, bootstrap_workers = 1L,
+  equivalence_margin = NULL, equivalence_bounds = NULL,
+  equivalence_alpha = 0.05,
+  df_method = c("asymptotic", "satterthwaite", "kenward-roger"),
+  cluster = NULL, cluster_type = c("CR2", "CR1", "CR0"))
+agri_trends(object, variable, by = NULL, delta = NULL, ...)
+agri_simple_effects(object, focal, by, adjust = "tukey",
+  scale = c("response", "link"), bootstrap = 0L, ...)
+agri_interaction_contrast(object, factors,
+  interaction = "pairwise", adjust = "holm",
+  scale = c("response", "link"), ...)
+agri_effects(object, variables = NULL,
+  type = c("difference", "ratio"),
+  target = c("typical", "population"), level = 0.95, ...)
+agri_predict(object, newdata = NULL,
+  type = c("response", "link", "conditional", "marginal",
+           "typical", "population_marginal", "parameter"), ...)
+agri_cld(object, specs, adjust = "tukey", ...,
+  alpha = 0.05, scale = c("response", "link"), level = 0.95,
+  language = c("en", "pt"))
+\end{Code}
+{\color{agriblue}\bfseries Graphics of recorded inferential and diagnostic results}\par
+{\small\texttt{agri\_plot\_forest, agri\_plot\_probabilities, agri\_plot\_distributional, agri\_plot\_dharma}}\par
+\begin{Code}
+agri_plot_forest(result, language = c("en", "pt"), palette = "okabe_ito",
+    colour = NULL)
+agri_plot_probabilities(result, specs, style = c("facets", "stacked"),
+  language = c("en", "pt"), palette = "okabe_ito", colour = NULL)
+agri_plot_distributional(result, x, by = NULL,
+  style = c("points", "curves"), language = c("en", "pt"), palette =
+    "okabe_ito", colour = NULL)
+agri_plot_dharma(result, panel = c("qq", "fitted"),
+  language = c("en", "pt"), palette = "okabe_ito", colour = NULL)
+\end{Code}
+{\color{agriblue}\bfseries Compare structurally compatible models}\par
+{\small\texttt{agri\_compare\_models}}\par
+\begin{Code}
+agri_compare_models(..., models = NULL, strategy = c("admissibility", "AIC",
+    "BIC"), diagnostics = FALSE)
+\end{Code}
+{\color{agriblue}\bfseries Fit generalized, mixed, distributional, vector and ordinal models}\par
+{\small\texttt{agri\_model, agri\_glm, agri\_glmm, agri\_gamlss, agri\_vglm, agri\_multinomial, agri\_composition, agri\_censored, agri\_ordinal, agri\_check\_parallel, agri\_refit, agri\_sensitivity}}\par
+\begin{Code}
+agri_model(data = NULL, response = NULL, denominator = NULL, design = NULL,
+  formula = NULL, family = "auto", engine = "auto", link = NULL,
+  ziformula = NULL, dispformula = NULL, family_args = list(),
+  engine_args = list(), additive = FALSE, ...)
+agri_glm(..., family = "gaussian", engine = "stats")
+agri_glmm(..., family = "nbinom2", engine = "glmmTMB")
+agri_gamlss(..., family = "gamlss_GA", sigma = NULL,
+  nu = NULL, tau = NULL, engine_args = list(), engine = "gamlss")
+agri_vglm(..., family, additive = FALSE)
+agri_multinomial(data, formula, ref_level = NULL,
+  parallel = FALSE, additive = FALSE, engine_args = list())
+agri_composition(data, formula,
+  family = c("dirichlet", "dirmultinomial"),
+  additive = FALSE, family_args = list(),
+  engine_args = list())
+agri_censored(data, formula,
+  family = c("normal", "poisson"),
+  family_args = list(), engine_args = list(),
+  status = NULL, left = NULL, right = NULL,
+  lower = NULL, upper = NULL)
+agri_check_parallel(object, refit_nonparallel = TRUE)
+agri_ordinal(data, formula, design = NULL,
+  model = c("auto", "cumulative", "partial_proportional",
+    "adjacent", "continuation", "stopping"),
+  link = "logit", parallel = NULL, family_args = list(), ...)
+agri_refit(object, family = object$family_spec \%||\% object$family,
+  engine = object$engine, formula = object$formula, data = object$data, ...)
+agri_sensitivity(object, families = NULL, deep = FALSE, ...)
+\end{Code}
+{\color{agriblue}\bfseries Scientific graphics for agriGLMflow analyses}\par
+{\small\texttt{agri\_plot, agri\_plot\_data, agri\_plot\_fit, agri\_plot\_diagnostics, agri\_plot\_means, agri\_plot\_contrasts, agri\_plot\_regression, agri\_plot\_interaction, agri\_plot\_distribution, agri\_plot\_random, agri\_plot\_family\_scan}}\par
+\begin{Code}
+agri_plot_data(data, response, treatment = NULL,
+                           type = c("auto", "points", "boxplot", "violin",
+    "count", "time"),
+                           time = NULL, group = NULL, palette = "okabe_ito",
+                           colour = NULL, language = c("en", "pt"), ...)
+agri_plot_fit(object, palette = "okabe_ito", colour = NULL,
+                           language = c("en", "pt"), ...)
+agri_plot_diagnostics(object, panel = c("residual_fitted", "qq",
+    "rootogram", "zero", "calibration", "dharma_qq", "dharma_fitted",
+    "worm", "distribution_parameter"), ..., language = c("en", "pt"),
+    palette = "okabe_ito", colour = NULL)
+agri_plot_means(object, specs = NULL, palette = "okabe_ito",
+                           colour = NULL, language = c("en", "pt"), ...)
+agri_plot_contrasts(object, specs = NULL, palette = "okabe_ito",
+                           colour = NULL, language = c("en", "pt"), ...)
+agri_plot_regression(object, n = 200L, palette = "okabe_ito",
+                           colour = NULL, language = c("en", "pt"), ...)
+agri_plot_interaction(object, x, trace, palette = "okabe_ito",
+                           colour = NULL, language = c("en", "pt"), ...)
+agri_plot_distribution(object, palette = "okabe_ito", colour = NULL,
+                           language = c("en", "pt"), ...)
+agri_plot_random(object, palette = "okabe_ito", colour = NULL,
+                           language = c("en", "pt"), ...)
+agri_plot_family_scan(object, metric = c("AIC", "BIC"),
+                           palette = "okabe_ito", colour = NULL,
+                           language = c("en", "pt"), ...)
+agri_plot(object,
+                      type = c("diagnostics", "fit", "means", "contrasts",
+    "regression",
+                               "interaction", "distribution", "random",
+    "family_scan",
+                               "rootogram", "zero", "calibration",
+    "factorial", "forest", "probabilities", "distributional", "dharma",
+    "bootstrap", "cld_stability"), ...)
+\end{Code}
+{\color{agriblue}\bfseries Tidy, glance and plot provenance}\par
+{\small\texttt{tidy, glance, agri\_plot\_info}}\par
+\begin{Code}
+tidy(x, ...)
+glance(x, ...)
+\method{tidy}{agri_model}(x, conf.level = 0.95, ...)
+\method{tidy}{agri_posthoc}(x, ...)
+\method{glance}{agri_model}(x, ...)
+\method{glance}{agri_posthoc}(x, ...)
+agri_plot_info(plot)
+\end{Code}
+{\color{agriblue}\bfseries Quantitative-treatment and dose-response regression}\par
+{\small\texttt{agri\_regression, agri\_compare\_curves}}\par
+\begin{Code}
+agri_regression(data, response, x,
+  model = c("linear", "quadratic", "cubic", "linear_plateau",
+    "quadratic_plateau", "mitscherlich", "michaelis_menten",
+    "logistic", "gompertz", "weibull", "gam", "vgam"),
+  design = NULL, family = "gaussian", engine = "auto",
+  by = NULL, start = NULL, weights = NULL, ...)
+agri_compare_curves(data, response, x, group,
+  model = c("linear", "quadratic", "cubic", "linear_plateau",
+    "quadratic_plateau", "mitscherlich", "michaelis_menten",
+    "logistic", "gompertz", "weibull"),
+  design = NULL, family = "gaussian", engine = "auto", ...)
+\end{Code}
+{\color{agriblue}\bfseries Audit and export reproducible analyses}\par
+{\small\texttt{agri\_report, agri\_audit, agri\_export}}\par
+\begin{Code}
+agri_report(object, file = NULL, format = c("markdown", "quarto", "html",
+    "docx", "pdf"), title = "agriGLMflow statistical report", ...)
+agri_audit(object)
+agri_export(object, path, what = c("audit", "model_table", "report",
+    "publication"), ...)
+\end{Code}
+{\color{agriblue}\bfseries Simulation, bootstrap, design-aware cross-validation and power}\par
+{\small\texttt{agri\_simulate, agri\_bootstrap, agri\_cv, agri\_power}}\par
+\begin{Code}
+agri_simulate(object, nsim = 1L, seed = NULL, ...)
+agri_bootstrap(object, R = 500L, unit = NULL, type = c("cluster",
+    "parametric", "wild_cluster"), seed = 123, statistic = c("coef",
+    "prediction"), newdata = NULL, ..., workers = 1L, weights = c("webb",
+    "rademacher"))
+agri_cv(object, v = 5L, unit = NULL, scheme = c("grouped_kfold",
+    "leave_one_environment_out"), seed = 123, ...)
+agri_power(object, term, nsim = 500L, alpha = 0.05, seed = 123, ...)
+\end{Code}
+{\color{agriblue}\bfseries Characterize responses and screen admissible distribution families}\par
+{\small\texttt{agri\_response, agri\_response\_info, agri\_distribution\_map, agri\_families, agri\_family\_info, agri\_family\_spec, agri\_family\_candidates, agri\_family\_scan}}\par
+\begin{Code}
+agri_response(data, response, process = NULL, denominator = NULL, lower =
+    NULL, upper = NULL)
+agri_response_info(response)
+agri_distribution_map(response)
+agri_families(tier = NULL, engine = NULL, response_type = NULL)
+agri_family_info(family)
+agri_family_spec(engine = c("gamlss", "VGAM"), family,
+  response_type = "expert", random_effects = FALSE,
+  multivariate = FALSE, multiparameter = TRUE, smooth = TRUE,
+  posthoc_mode = "unsupported",
+  notes = "Expert backend family; automatic recommendation disabled.")
+agri_family_candidates(response, design = NULL, tier = 1L,
+    include_sensitivity = TRUE)
+agri_family_scan(data, response, design = NULL, candidates = "auto", tier =
+    1L,
+  fit = TRUE, deep = FALSE, formula = NULL, engine_args = list(), ...)
+\end{Code}
+{\color{agriblue}\bfseries Publication graphics for explicit factorial comparisons}\par
+{\small\texttt{agri\_plot\_factorial, agri\_theme, agri\_palette, agri\_save\_plot}}\par
+\begin{Code}
+agri_theme(base_size = 11, base_family = "")
+agri_palette(n = 8L, palette = "okabe_ito", colour = NULL,
+  type = c("discrete", "sequential", "diverging"))
+agri_plot_factorial(object, factors, focal = factors,
+  style = c("points", "bars", "boxplot", "violin"),
+  show_data = TRUE, language = c("en", "pt"), seed = 123L,
+  palette = "okabe_ito", colour = NULL, ...)
+agri_save_plot(plot, path, width = 18, height = 16,
+  dpi = 600, overwrite = FALSE, alt_text = NULL)
+\end{Code}
+{\color{agriblue}\bfseries Run the unified agronomic modelling workflow}\par
+{\small\texttt{agri\_workflow, agri\_example\_data}}\par
+\begin{Code}
+agri_workflow(data, response, denominator = NULL, treatment = NULL,
+  design = c("crd", "rcbd", "factorial", "split_plot", "split_split",
+    "strip_plot", "repeated", "multi_environment"),
+  family = "auto", tier = 1L, deep_scan = FALSE, fit_scan = TRUE,
+  select = TRUE, design_args = list(), model_args = list(),
+  posthoc = TRUE, make_figures = FALSE, report_file = NULL,
+  report_format = "markdown", ..., factorial_args = NULL, anova_args = NULL,
+    contrast_args = NULL, figure_args = NULL,
+  publication_args = NULL, bootstrap_args = NULL)
+agri_example_data(name = c("agri_insects", "agri_disease",
+  "agri_germination", "agri_cover", "agri_biomass", "agri_ordinal_data",
+  "agri_dose", "agri_splitplot", "agri_split_split", "agri_stripplot",
+  "agri_repeated", "agri_multienv", "agri_distreg", "agri_multiclass",
+  "agri_multicounts", "agri_composition_data", "agri_ordstage",
+    "agri_censored_data"))
+\end{Code}
+\end{multicols}
+\vspace{2pt}
+{\footnotesize\textbf{Declared limitations:} absent optional engines are not run (gamlss2, brglm2, detectseparation, flextable, officer, openxlsx, clubSandwich); frontier engines (mclogit, coxme, drcte, gllvm) registered, not implemented; no Bayesian post-hoc letters; bootstrap calibration is scenario-specific. GPL-3. \url{https://github.com/wep69/agriGLMflow}}
+\end{document}

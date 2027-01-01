@@ -9,9 +9,8 @@ vignette: >
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
-# The code below is displayed rather than knitted, but R CMD check (R >= 4.6.1)
-# extracts and runs it in a clean process. Attaching the package here is what
-# makes that step pass and keeps the examples copy-pasteable.
+# Examples are displayed without knitting their results.
+# Local R validation is required before relying on the examples.
 library(agriGLMflow)
 ```
 
@@ -27,3 +26,131 @@ agri_family_scan(agri_insects,r,d,fit=FALSE)
 ```
 
 A escolha automática não significa decisão sem supervisão. O objeto `agri_audit()` registra cada decisão e a justificativa computacional correspondente.
+
+## Interpretação da análise de deviance
+
+A interface explícita `agri_anova(modelo, type = "II", language = "pt")` apresenta as hipóteses, o método, a estatística e a razão das linhas não calculadas. Blocos retidos não recebem P. O teste F coincide com a ANOVA clássica sob os pressupostos do modelo linear gaussiano usual; em outras famílias de dispersão estimada, é uma aproximação. Nos modelos mistos e distribucionais, LR representa duas vezes a diferença de log-verossimilhanças aninhadas, sem deviance média ou percentual. Wald testa restrições dos coeficientes. Os tipos I, II e III devem ser escolhidos antes da análise dos valores de P. O script `inst/examples/anodev_04e.R` compara casos gaussianos balanceados e desbalanceados com a ANOVA clássica. Os metadados e notas estão em `attr(tab, "agri_anodev")`. A validação numérica permanece pendente.
+
+## Comparações simultâneas explícitas
+
+A função `agri_simultaneous_contrasts()` permite comparações pareadas, com controle declarado e contrastes planejados dentro de até dois fatores condicionantes. Os ajustes podem ser separados por família ou globais. Tukey e a aproximação de Dunnett não devem reunir famílias distintas; `mvt` utiliza integração multivariada numérica, com semente registrada e graus de liberdade compatíveis. Os intervalos podem ser pontuais ou simultâneos, com ajuste explicitamente identificado. BH e BY controlam FDR sob suas respectivas condições, mas não garantem cobertura simultânea. A apresentação na escala da resposta pode representar razões ou razões de chances, sem mudar a hipótese original. Células vazias bloqueiam a solicitação, e nenhum teste da Anodev aciona automaticamente os contrastes. Consulte `inst/examples/simultaneous_contrasts_06b.R`. A validação numérica permanece pendente.
+
+## Contrastes planejados no fluxo integrado
+
+O argumento opcional `contrast_args` de `agri_workflow()` recebe uma lista com `focal`, `by`, `method`, `coefficients`, `adjust` e `scope`, entre outras opções de `agri_simultaneous_contrasts()`. O resultado fica em `w$explicit_contrasts`, com tabela completa, status, justificativa, metadados e auditoria. A solicitação é independente da Anodev, das letras e de `posthoc`. Não há controle conjunto de multiplicidade entre solicitações separadas. O bootstrap padronizado legado do GLMMadaptive fica bloqueado até a revisão da reamostragem; as estimativas pontuais continuam disponíveis. No VGAM categórico, a interface direta registra o ajuste aplicado e distingue intervalos pontuais e simultâneos. A validação numérica permanece pendente.
+
+## Figuras de desdobramentos explícitos
+
+A interface `agri_plot_factorial()` apresenta médias ajustadas, IC pontuais e letras na ordem dos fatores. As letras decorrem dos testes na escala da ligação ou da grade de referência, não da sobreposição dos IC. O primeiro fator define o eixo horizontal, o segundo as colunas e o terceiro as linhas dos painéis. Os pontos observados são descritivos; nas respostas binomiais agrupadas correspondem à proporção de sucessos por linha ajustada.
+
+```{r eval=FALSE}
+p <- agri_plot_factorial(modelo, c("adubo", "agua", "cultivar"),
+                         adjust = "holm", scope = "global", language = "pt")
+attr(p, "agri_graphics_table")
+agri_save_plot(p, "figura.tiff", width = 18, height = 16, dpi = 600)
+```
+
+O padrão é o gráfico de pontos com IC e dados observados. Barras, boxplots e violinos são opcionais. A exportação admite PDF, SVG, PNG e TIFF. É necessária conferência local dos símbolos, da legibilidade e dos dispositivos gráficos antes da publicação.
+
+## Figuras de incerteza e diagnósticos registrados
+
+A função `agri_plot_forest()` recebe contrastes já calculados, distinguindo diferenças, razões e razões de chances. Os IC e os testes podem usar ajustes diferentes. A função `agri_plot_probabilities()` apresenta probabilidades ou participações esperadas por categoria, em facetas ou empilhadas; o empilhamento não exibe IC nem letras. A função `agri_plot_distributional()` utiliza a grade de predição registrada e apresenta parâmetros em painéis separados e centis condicionais em curvas ou pontos. Os centis não representam IC da média. A função `agri_plot_dharma()` reutiliza as simulações armazenadas, inclusive diagnósticos categóricos compatíveis. Consulte `inst/examples/07B-inferential-graphics.R` e revise os dispositivos, caracteres e painéis no PC local.
+
+## Fluxo gráfico e exportação em lote
+
+Com `make_figures = TRUE`, as figuras são construídas depois das comparações solicitadas. O argumento `figure_args` configura idioma, estilo dos desdobramentos, sobreposição observada e semente. Não solicita novas hipóteses. As figuras fatoriais usam a tabela armazenada na escala da resposta; resultados na escala da ligação não são transformados automaticamente. Os gráficos de médias escalares legados no fluxo não sobrepõem dados brutos quando não há garantia de compatibilidade da escala. Os diagnósticos reutilizam resíduos e predições armazenados. O campo `figure_ledger` informa as figuras construídas, indisponíveis e com falha. A criação do objeto não comprova a renderização.
+
+A função `agri_save_plots(w, directory = "figuras")` exporta os objetos já construídos, para um diretório previamente criado, nos formatos PDF, SVG, PNG e TIFF. Colisões são verificadas antes da escrita; cada falha de dispositivo é registrada. O manifesto inclui dimensões solicitadas, DPI raster, tamanho do arquivo e avisos. A aprovação visual e das referências do `vdiffr` deve ser feita no PC local. Consulte `inst/examples/07C-workflow-graphics.R`.
+
+## Tabelas para publicação
+
+A função `agri_publication_tables()` organiza resultados já calculados, sem reajustar o modelo nem repetir testes. Cada tabela contém os dados originais (`data`), uma versão formatada (`display`), rótulos, notas e metadados. O registro de disponibilidade distingue resultados ausentes de tabelas existentes. Os ajustes de P e dos intervalos de confiança são informados separadamente quando registrados. Mensagens dos motores podem permanecer no idioma original.
+
+```{r, eval=FALSE}
+resultado <- agri_family_scan(agri_insects, r, d, fit = FALSE)
+tabelas <- agri_publication_tables(resultado, language = "pt")
+tabelas$ledger
+```
+
+A versão formatada não deve ser usada para cálculos. A exportação em Word e HTML utiliza as visualizações registradas, sem novos cálculos.
+
+## Exportação em Word e HTML
+
+A função `agri_export_tables()` exporta as tabelas registradas em um documento único ou em arquivos separados. Word utiliza os pacotes opcionais `flextable` e `officer`; HTML é autocontido. Identificadores de linhas, letras e notas estatísticas são preservados. O manifesto registra arquivos gravados, bloqueados e com falha. O registro de disponibilidade acompanha a exportação. Arquivos existentes não são substituídos por padrão. A conferência da largura das tabelas e dos símbolos gregos no Word deve ser feita no PC local.
+
+```{r eval=FALSE}
+manifesto <- agri_export_tables(tabelas, "tabelas.html", format = "html")
+# agri_export_tables(tabelas, "tabelas.docx", format = "docx")
+manifesto
+```
+
+
+## Exportação em Excel e LaTeX
+
+O formato `xlsx` utiliza o pacote opcional `openxlsx` e separa as abas numéricas (`raw_`) das abas de apresentação (`view_`). A aba `notes` registra a correspondência dos nomes das abas e as notas estatísticas. A precisão do Excel é de aproximadamente 15 algarismos significativos. Valores numéricos ausentes ficam em branco; infinitos e NaN são representados como texto. Classes especiais também são representadas como texto. O objeto R original permanece como referência integral.
+
+O formato `tex` gera um documento UTF-8 com `booktabs` e `longtable`, pronto para compilação com LuaLaTeX ou XeLaTeX, sujeita à verificação local das fontes e larguras. A exportação mantém o registro de disponibilidade e a proteção contra sobrescrita, sem repetir a inferência.
+
+```{r eval=FALSE}
+# agri_export_tables(tabelas, "tabelas.xlsx", format = "xlsx")
+# agri_export_tables(tabelas, "tabelas.tex", format = "tex")
+```
+
+## Tabelas para publicação
+
+Use `publication_args = list(language = "pt")` em `agri_workflow()` para preparar as tabelas já calculadas, sem novos ajustes de modelos, testes ou gravação de arquivos. O campo `publication` contém o estado da preparação e `publication$tables` contém a visão formatada e o registro de disponibilidade.
+
+```{r eval=FALSE}
+# w foi criado com publication_args = list(language = "pt")
+# agri_export_table_batch(w$publication$tables, tempdir(),
+#   formats = c("docx", "html", "xlsx", "tex"), stem = "experimento")
+```
+
+Cada formato é processado separadamente. As falhas e os arquivos bloqueados são registrados no manifesto, sem interromper os demais formatos. Os dados originais permanecem no objeto R. A inspeção visual e a validação dos quatro formatos devem ser feitas localmente.
+
+## Incerteza por bootstrap
+
+`agri_bootstrap_intervals()` reutiliza as réplicas e calcula intervalos pontuais percentil ou BCa para estimandos registrados. Uma matriz de pesos identifica as linhas de uma referência fixa para calcular médias. Contrastes de soma zero, razões e razões de chances podem ser especificados sobre essas médias. Em modelos mistos, as predições com efeitos aleatórios iguais a zero não correspondem à integração populacional.
+
+```{r eval=FALSE}
+# b <- agri_bootstrap(modelo, R = 2000, type = "parametric",
+#   statistic = "prediction")
+# ic <- agri_bootstrap_intervals(b, method = "percentile")
+# agri_publication_tables(ic, language = "pt")
+```
+
+O BCa exige reamostragem não paramétrica de unidades independentes, pelo menos dez unidades de exclusão e reajustes completos. Não está habilitado para bootstrap paramétrico ou com múltiplos estratos de reamostragem. Os intervalos não são simultâneos e não geram testes ou letras. As taxas de falhas e o número de réplicas efetivas nas caudas são registrados; a cobertura permanece pendente de validação local.
+
+## Solicitações independentes de bootstrap
+
+O argumento opcional `bootstrap_args` de `agri_workflow()` recebe uma lista nomeada de tarefas. Cada tarefa contém `operation`, `args` e, para reamostragem bruta ou distribucional, `interval_args` opcional. As operações são `resample`, `distribution`, `means`, `contrasts` e `cld`. Nenhuma tarefa é acionada por valores de P. As tabelas analíticas e o modelo original são preservados. Uma falha não impede as tarefas seguintes. Os registros de tarefas e réplicas são integrados às tabelas de publicação.
+
+```{r eval=FALSE}
+# bootstrap_args = list(coef = list(operation = "resample",
+#   args = list(R = 2000L, type = "parametric", statistic = "coef"),
+#   interval_args = list(method = "percentile")))
+```
+
+As funções `agri_plot_bootstrap()` e `agri_plot_cld_stability()` reutilizam resultados armazenados. Selecione até doze estimandos ou famílias por gráfico. Frequências de compartilhamento não são valores de P nem evidência de equivalência. O BCa permanece restrito aos esquemas não paramétricos compatíveis.
+
+## Fluxo de múltiplas respostas
+
+`agri_multiresponse()` executa análises independentes sob um delineamento comum. Especifique a família e, quando necessário, o denominador de cada resposta em `response_args`. A ausência de dados bloqueia somente a resposta afetada, sem excluir linhas. A ausência de variáveis do delineamento bloqueia todo o lote. Consulte `ledger`, `screening` e `agri_audit()` para conferir as decisões. O ajuste entre respostas é opcional e separado por `agri_adjust_responses()`. Defina a família de hipóteses antes de consultar os resultados. Holm e Bonferroni controlam FWER; BH exige dependência apropriada e BY admite dependência arbitrária, desde que os testes marginais sejam válidos. Valores de P brutos são utilizados, e as letras e IC originais não são modificados. Testes indisponíveis bloqueiam por padrão a família inteira. A execução PSOCK requer a mesma versão instalada e não permite paralelismo interno do bootstrap.
+
+```{r eval=FALSE}
+# b <- agri_multiresponse(d, c("contagem", "sucessos"), treatment = "tratamento",
+#   response_args = list(contagem = list(family = "poisson"),
+#     sucessos = list(family = "binomial", denominator = "total")))
+# b$ledger
+```
+
+### Resultados consolidados de múltiplas respostas
+
+Use `agri_multiresponse_tables(w, adjustment = a)` após o ajuste previamente planejado `a`. A tabela de identificação associa cada código ao nome original da resposta. As médias e letras são alinhadas pelas combinações dos fatores, sem misturar escalas ou comparar letras entre respostas. Resultados indisponíveis são registrados separadamente. A tabela de ajuste entre respostas não altera letras nem intervalos originais. Use `agri_export_table_batch()` para exportação conjunta e `agri_export_responses()` para arquivos Excel individuais. A função `agri_plot_multiresponse()` fornece um mapa das decisões planejadas ou gráficos de contrastes por resposta, em escalas separadas. O exemplo `inst/examples/multiresponse_10c.R` está disponível no código-fonte. A validação permanece pendente no PC local.
+
+Na análise em lote, `adjustment_args = list(hypotheses = h, adjust = "BY")` permite declarar a família entre respostas antes dos ajustes. A saída `w$adjustment` é reutilizada nas tabelas e mapas. Sem essa opção, não há ajuste automático. Motores cuja identidade das linhas não seja verificada permanecem disponíveis para revisão individual, mas não entram na inferência consolidada. O script instalado `simulation/multiresponse_validation_10d.R` contém validação serial e PSOCK e avaliação da multiplicidade, com modos preliminar e completo; a execução não certifica automaticamente o pacote.
+
+
+## Guia da versão candidata
+
+`vignette("pt-05-guia-integrado", package = "agriGLMflow")`. Exemplos e resultados ainda exigem validação local em R.

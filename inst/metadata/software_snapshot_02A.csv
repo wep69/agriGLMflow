@@ -1,0 +1,19 @@
+package,version_observed,date,source,qualification,runtime_tested
+glmmTMB,1.1.15.2,2026-12-12,https://cran.r-project.org/web/packages/glmmTMB/index.html,"Public index observation, not installed version",no
+lme4,2.1-0,2026-12-12,https://cran.r-project.org/web/packages/lme4/index.html,"Public index observation, not installed version",no
+GLMMadaptive,0.9-9,2026-12-12,https://cran.r-project.org/web/packages/GLMMadaptive/index.html,"Public index observation, not installed version",no
+gamlss,5.5-5,2026-12-12,https://cran.r-project.org/web/packages/gamlss/index.html,"Public index observation, not installed version",no
+gamlss.dist,6.1-11,2026-12-12,https://cran.r-project.org/web/packages/gamlss.dist/index.html,"Public index observation, not installed version",no
+gamlss2,0.1-0,2026-12-12,https://gamlss-dev.r-universe.dev/gamlss2/doc/manual.html,R-universe; CRAN availability not confirmed; no adapter,no
+VGAM,1.1-15,2026-12-12,https://cran.r-project.org/web/packages/VGAM/refman/VGAM.html,Reference manual 1.1-15; older cached index 1.1-14; CRANberries reports update on 2026-12-10,no
+ordinal,2026.7-26,2026-12-12,https://cran.r-project.org/web/packages/ordinal/index.html,"Public index observation, not installed version",no
+betareg,3.2-6,2026-12-12,https://cran.r-project.org/web/packages/betareg/index.html,"Public index observation, not installed version",no
+brglm2,1.1.1,2026-12-12,https://cran.r-project.org/web/packages/brglm2/index.html,"Public index observation, not installed version",no
+emmeans,2.0.5,2026-12-12,https://cran.r-project.org/web/packages/emmeans/index.html,"Public index observation, not installed version",no
+marginaleffects,1.0.0,2026-12-12,https://cran.r-project.org/web/packages/marginaleffects/index.html,"Public index observation, not installed version",no
+DHARMa,0.5.1,2026-12-12,https://cran.r-project.org/web/packages/DHARMa/index.html,"Public index observation, not installed version",no
+agridat,1.27,2026-12-12,https://cran.r-project.org/web/packages/agridat/index.html,"Public index observation, not installed version",no
+AgroR,1.3.7,2026-12-12,https://cran.r-project.org/web/packages/AgroR/index.html,"Public index observation, not installed version",no
+multcomp,1.4-32,2026-12-12,https://cran.r-project.org/web/packages/multcomp/index.html,"Public index observation, not installed version",no
+pbkrtest,0.5.5,2026-12-12,https://cran.r-project.org/web/packages/pbkrtest/index.html,"Public index observation, not installed version",no
+hnp,1.2-7,2026-12-12,https://cran.r-project.org/web/packages/hnp/index.html,"Public index observation, not installed version",no

@@ -9,9 +9,8 @@ vignette: >
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
-# The code below is displayed rather than knitted, but R CMD check (R >= 4.6.1)
-# extracts and runs it in a clean process. Attaching the package here is what
-# makes that step pass and keeps the examples copy-pasteable.
+# Examples are displayed without knitting their results.
+# Local R validation is required before relying on the examples.
 library(agriGLMflow)
 ```
 
@@ -20,3 +19,16 @@ library(agriGLMflow)
 Contagens podem ser avaliadas por Poisson, NB1, NB2, COM-Poisson, generalized Poisson e, quando cientificamente justificável, modelos zero-inflated ou hurdle. Proporções, respostas positivas, ordinais e semicontínuas possuem registries próprios.
 
 O menor AIC não define sozinho o modelo final. Suporte da resposta, convergência, diagnóstico, delineamento, plausibilidade científica e desempenho preditivo são considerados conjuntamente.
+
+## Análise de deviance explícita
+
+A função `agri_anova(modelo, type = "II", test = "LR", language = "pt")` fornece hipóteses explícitas para GLM do motor stats. Blocos fixos declarados permanecem em todas as hipóteses de tratamento. Para quase-famílias, utilize F com dispersão estimada. O tipo III em interações fatoriais exige codificação centrada. Os demais motores ainda retornam hipóteses indisponíveis na nova interface, sem valores de P. As notas e a auditoria estão nos atributos da tabela. A validação numérica será feita localmente.
+
+## Análise de deviance em modelos mistos
+
+Para glmmTMB, lme4 e GLMMadaptive, os tipos I e II utilizam LR no componente condicional, com máxima verossimilhança e manutenção da estrutura aleatória. O tipo III utiliza Wald assintótico por bloco de coeficientes. Interações fatoriais exigem codificação centrada. No glmmTMB, o Wald tipo III também contempla os componentes `zero` e `dispersion`, na escala de ligação do parâmetro. Os componentes aleatórios são apresentados separadamente, sem teste qui-quadrado comum de variância na fronteira. Não se calcula percentual de deviance em modelos mistos. Com poucos blocos, os testes assintóticos requerem cautela. Comparações de efeitos fixos por REML não são admitidas. A decisão sobre o modelo e o desdobramento permanece explícita. Validação numérica local pendente.
+
+
+## Guia da versão candidata
+
+`vignette("pt-05-guia-integrado", package = "agriGLMflow")`. Exemplos e resultados ainda exigem validação local em R.

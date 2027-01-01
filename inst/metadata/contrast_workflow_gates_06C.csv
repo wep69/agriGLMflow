@@ -1,0 +1,9 @@
+gate,criterion,status
+CW01,Explicit workflow matches direct contrasts in count and grouped binomial,pending_local_R
+CW02,Failures preserve selected fit and other inference requests,pending_local_R
+CW03,Report and audit retain requested versus applied adjustment and interval type,pending_local_R
+CW04,No joint multiplicity claim across separate workflow requests,pending_local_R
+CW05,GLMMadaptive legacy bootstrap blocked across standardized entry points,pending_local_R
+CW06,VGAM category max-t and BH labels reflect applied procedure,pending_local_R
+CW07,Calibration of FWER and FDR under global and partial null for planned and control families,pending_protocol_execution
+CW08,Simultaneous interval joint coverage for Tukey Bonferroni and mvt including small clusters,pending_protocol_execution

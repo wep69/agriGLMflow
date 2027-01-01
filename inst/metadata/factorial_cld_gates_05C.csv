@@ -1,0 +1,7 @@
+gate,requirement,validation,status
+CLD17,Complete ledger for every planned pair,Empty cell and global scope regression test,pending_local
+CLD18,No confirmatory inference for incomplete families,Raw exploratory separation test,pending_local
+CLD19,Distinct multi-character alphabet tokens,27 levels and logical membership test,pending_local
+CLD20,Stable tie ordering,Declared factor level order test,pending_local
+CLD21,Pairwise decision consistency,Three-factor count and grouped binomial test,pending_local
+CLD22,Global Holm FWER and BH BY FDR,60 scenario supplement with Monte Carlo uncertainty,pending_local

@@ -81,3 +81,9 @@ Repeat this verification immediately before submission because:
 2. software capabilities may be expanded or deprecated;
 3. a newer peer-reviewed comparison may supersede a preprint or software note;
 4. the state-of-the-art claim must remain explicitly bounded by the search date and package set.
+
+## Targeted evidence update 02A
+
+On 12 December 2026, four new DOI records were checked against a publisher and a bibliographic or institutional record. The inherited records were not all independently rechecked. The 18 software observations are recorded in `metadata/software_snapshot_02A.csv`. VGAM's newer official reference manual identifies 1.1-15, whereas a cached package index still reports 1.1-14. No backend was installed or executed.
+
+A 2026 article on bootstrap confidence intervals in GLMM dose-response analysis (https://doi.org/10.1080/00949655.2026.2677023) was located, but full author metadata and full text could not be verified in this pass. It is a screening lead, not a bibliography entry or basis for a quantitative conclusion.

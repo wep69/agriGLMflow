@@ -1,0 +1,6 @@
+engine,family,structure,method,status,condition
+lme4,poisson,single_random_intercept,parametric_null_bootstrap,implemented_unvalidated,unweighted log-link Laplace likelihood original matrices; minimum three replicated groups
+lme4,poisson,single_random_intercept,chi_square_mixture,implemented_unvalidated,at least ten groups; asymptotic approximation only
+lme4,binomial_or_gaussian_or_other,any,all,blocked,likelihood and boundary calibration pending
+lme4,any,nested_crossed_slopes_repeated,all,blocked,multiple variance parameters or covariance nuisance
+other,any,any,all,blocked,backend-specific null simulation and likelihood comparability pending

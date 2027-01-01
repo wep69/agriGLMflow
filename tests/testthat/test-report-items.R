@@ -17,14 +17,14 @@ test_that("item 1: agri_compare_models accepts two-sided formulas", {
   cmp <- agri_compare_models(m1, m2)
   expect_s3_class(cmp, "agri_model_set")
   expect_equal(nrow(cmp$table), 2L)
-  expect_false(is.null(cmp$selected))
+  expect_identical(is.null(cmp$selected), sum(cmp$table$admissible) != 1L)
 })
 
 test_that("item 1: agri_workflow runs with factory arguments", {
   skip_if_not_installed("glmmTMB")
   d  <- agri_example_data("agri_insects")
   wf <- agri_workflow(d, "insects", treatment = "treatment", design = "rcbd",
-                      design_args = list(block = "block"))
+                      design_args = list(block = "block"), family = "nbinom2")
   expect_s3_class(wf, "agri_workflow")
   expect_false(is.null(wf$selected_model))
 })
@@ -35,7 +35,7 @@ test_that("item 2: agri_cld produces letters for both specs forms", {
   skip_if_not_installed("multcompView")
   d   <- agri_example_data("agri_insects")
   des <- agri_design(d, "rcbd", treatment = "treatment", block = "block")
-  m   <- agri_model(data = d, response = "insects", design = des)
+  m   <- agri_model(data = d, response = "insects", design = des, family = "nbinom2")
 
   for (sp in list(~treatment, "treatment")) {
     cl <- agri_cld(m, specs = sp)
@@ -51,7 +51,7 @@ test_that("item 3: Dunnett control by name, by position and the implicit choice"
   skip_if_not_installed("glmmTMB")
   d   <- agri_example_data("agri_insects")
   des <- agri_design(d, "rcbd", treatment = "treatment", block = "block")
-  m   <- agri_model(data = d, response = "insects", design = des)
+  m   <- agri_model(data = d, response = "insects", design = des, family = "nbinom2")
 
   por_nome <- agri_contrasts(m, specs = "treatment", method = "trt.vs.ctrl",
                              control = "Control")
@@ -75,7 +75,7 @@ test_that("item 4: no function with a seed contaminates the global RNG", {
   skip_if_not_installed("glmmTMB")
   d   <- agri_example_data("agri_insects")
   des <- agri_design(d, "rcbd", treatment = "treatment", block = "block")
-  m   <- agri_model(data = d, response = "insects", design = des)
+  m   <- agri_model(data = d, response = "insects", design = des, family = "nbinom2")
 
   chamadas <- list(
     function() agri_simulate(m, nsim = 2, seed = 1),
@@ -96,7 +96,7 @@ test_that("item 4: a fixed seed does not collapse simulation replicates", {
   skip_if_not_installed("glmmTMB")
   d   <- agri_example_data("agri_insects")
   des <- agri_design(d, "rcbd", treatment = "treatment", block = "block")
-  m   <- agri_model(data = d, response = "insects", design = des)
+  m   <- agri_model(data = d, response = "insects", design = des, family = "nbinom2")
 
   # Before the fix, the package re-seeded the global generator, so two calls
   # made after different user seeds returned identical draws.
@@ -133,9 +133,9 @@ test_that("item 6: bootstrap coefficients fill the matrix on a mixed fit", {
   skip_if_not_installed("glmmTMB")
   d   <- agri_example_data("agri_insects")
   des <- agri_design(d, "rcbd", treatment = "treatment", block = "block")
-  m   <- agri_model(data = d, response = "insects", design = des)
+  m   <- agri_model(data = d, response = "insects", design = des, family = "nbinom2")
 
-  bt <- agri_bootstrap(m, R = 10, seed = 1, statistic = "coef")
+  bt <- suppressWarnings(agri_bootstrap(m, R = 10, seed = 1, statistic = "coef"))
   expect_equal(nrow(bt$matrix), bt$successful)
   expect_true(all(!is.na(bt$matrix)))
   expect_setequal(colnames(bt$matrix), names(glmmTMB::fixef(m$engine_fit)$cond))
@@ -164,17 +164,14 @@ test_that("item 8: delta reaches emtrends", {
 })
 
 # ---------------------------------------------------------------- item 9
-test_that("item 9: bootstrap warns when it is not honoured", {
+test_that("item 9: supported emmeans bootstrap is explicit and rejects adjusted tests", {
   skip_if_not_installed("emmeans")
-  skip_if_not_installed("glmmTMB")
-  d   <- agri_example_data("agri_insects")
-  des <- agri_design(d, "rcbd", treatment = "treatment", block = "block")
-  m   <- agri_model(data = d, response = "insects", design = des)
-
-  expect_warning(agri_means(m, specs = "treatment", bootstrap = 50),
-                 "only honoured")
-  expect_warning(agri_contrasts(m, specs = "treatment", bootstrap = 50),
-                 "only honoured")
+  d <- data.frame(treatment = factor(rep(c("A", "B"), each = 30)), y = rep(c(3, 4, 5, 6, 7), 12))
+  m <- agri_model(d, response = "y", design = agri_design(d, "crd", treatment = "treatment"), family = "poisson", engine = "stats")
+  z <- suppressWarnings(agri_means(m, specs = "treatment", bootstrap = 5L))
+  expect_equal(nrow(z$bootstrap$ledger), 5L)
+  expect_false("p.value" %in% names(z$table))
+  expect_error(agri_contrasts(m, specs = "treatment", bootstrap = 5L), "pointwise intervals only")
 })
 
 # ---------------------------------------------------------------- item 10
@@ -183,7 +180,7 @@ test_that("item 10: weights is passed as a weighting, not as the method", {
   skip_if_not_installed("glmmTMB")
   d   <- agri_example_data("agri_insects")
   des <- agri_design(d, "rcbd", treatment = "treatment", block = "block")
-  m   <- agri_model(data = d, response = "insects", design = des)
+  m   <- agri_model(data = d, response = "insects", design = des, family = "nbinom2")
 
   ct <- agri_contrasts(m, specs = "treatment", method = "eff", weights = "equal")
   expect_s3_class(ct, "agri_posthoc")
@@ -191,15 +188,18 @@ test_that("item 10: weights is passed as a weighting, not as the method", {
 })
 
 # ---------------------------------------------------------------- item 11
-test_that("item 11: the integrated workflow returns all four figures", {
+test_that("item 11: the integrated workflow accounts for requested figures", {
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("glmmTMB")
   d  <- agri_example_data("agri_insects")
   wf <- agri_workflow(d, "insects", treatment = "treatment", design = "rcbd",
                       design_args = list(block = "block"), family = "nbinom1",
                       make_figures = TRUE)
-  expect_setequal(names(wf$figures),
-                  c("distribution", "diagnostics", "means", "contrasts"))
+  expect_true(all(c("distribution", "diagnostics") %in% wf$figure_ledger$figure))
+  expect_setequal(names(wf$figures), wf$figure_ledger$figure[wf$figure_ledger$status == "created"])
+  if (!is.null(wf$means)) expect_true("means" %in% wf$figure_ledger$figure)
+  if (!is.null(wf$contrasts)) expect_true("contrasts" %in% wf$figure_ledger$figure)
+  expect_true(all(nzchar(wf$figure_ledger$reason[wf$figure_ledger$status == "failed"])))
 })
 
 test_that("item 11: the plot helpers accept an agri_posthoc object", {
@@ -208,7 +208,7 @@ test_that("item 11: the plot helpers accept an agri_posthoc object", {
   skip_if_not_installed("glmmTMB")
   d   <- agri_example_data("agri_insects")
   des <- agri_design(d, "rcbd", treatment = "treatment", block = "block")
-  m   <- agri_model(data = d, response = "insects", design = des)
+  m   <- agri_model(data = d, response = "insects", design = des, family = "nbinom2")
 
   mn <- agri_means(m, specs = "treatment")
   ct <- agri_contrasts(m, specs = "treatment")

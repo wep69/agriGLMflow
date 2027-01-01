@@ -1,0 +1,12 @@
+engine,component,type,test,status,condition
+lme4,conditional,I/II,LR,implemented_unvalidated,ML and identical likelihood approximation and random design
+lme4,conditional,III,Wald,implemented_unvalidated,full rank and centered factor coding for interactions
+GLMMadaptive,conditional,I/II,LR,implemented_unvalidated,ML and same quadrature and random design; no extra-zero or offset
+GLMMadaptive,conditional,III,Wald,implemented_unvalidated,named fixed covariance and full rank
+glmmTMB,conditional,I/II,LR,implemented_unvalidated,ML and unchanged nuisance and random designs
+glmmTMB,conditional,III,Wald,implemented_unvalidated,full rank and centered factor coding for interactions
+glmmTMB,zero,III,Wald,implemented_unvalidated,estimated fixed zero component
+glmmTMB,dispersion,III,Wald,implemented_unvalidated,estimated fixed dispersion component
+all,random,all,ordinary_chisq,blocked,variance-component boundary requires separate method
+all,conditional,III,LR,blocked,coefficient-space restriction not implemented
+all,conditional,all,F,blocked,denominator degrees of freedom require dedicated method

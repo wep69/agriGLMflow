@@ -1,9 +1,9 @@
 test_that("composition and categorical-count matrices are characterized", {
   # Load datasets into isolated envs to avoid name collision with exported functions
   .e <- new.env(parent = globalenv())
-  data("agri_composition", package = "agriGLMflow", envir = .e)
+  data("agri_composition_data", package = "agriGLMflow", envir = .e)
   data("agri_multicounts", package = "agriGLMflow", envir = .e)
-  d1 <- agri_response(.e$agri_composition, response = c("root", "stem", "leaf"))
+  d1 <- agri_response(.e$agri_composition_data, response = c("root", "stem", "leaf"))
   expect_s3_class(d1, "agri_response")
   expect_equal(d1$type, "composition")
   expect_equal(length(d1$name), 3L)

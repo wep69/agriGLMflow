@@ -1,0 +1,16 @@
+id,design,family,engines,estimand,criterion,status
+B01,CRD,Poisson,stats and native glm,coefficients and link predictions,abs 1e-8 plus rel 1e-8,test_written
+B02,RCBD fixed,grouped binomial,stats and native glm and emmeans,probability and SE on identical equal-weight reference grid,abs 1e-8 plus rel 1e-8,test_written
+B03,CRD,NB2,glmmTMB and VGAM,parent mean and size and variance,abs 1e-5 plus rel 1e-3,runner_written
+B04,CRD,beta-binomial,glmmTMB and VGAM,mean probability and rho and count variance,abs 1e-5 plus rel 1e-3,runner_written
+B05,CRD,ZINB2,glmmTMB and VGAM,parent and overall mean and structural zero and observed zero and variance,abs 1e-5 plus rel 1e-3,runner_written
+B06,RCBD random,Poisson,lme4 and glmmTMB,conditional fixed effects and random intercept SD under Laplace,abs 1e-4 plus rel 1e-2; inspect boundary cases,protocol
+B07,RCBD random,Poisson,GLMMadaptive and glmmTMB,mean at random effects zero and separately integrated mean,quadrature sensitivity; no strict equality across integration methods,protocol
+B08,RCBD fixed,Gamma location-scale,gamlss and native gamlss2,mu sigma and mean on common grid,abs 1e-5 plus rel 1e-3 if same objective and links; otherwise inspect,protocol
+B09,split plot,Poisson,glmmTMB and lme4,whole plot and block variance plus simple effects,preserve both strata; Laplace comparison as B06,protocol
+B10,RCBD 3/4/6/10/20 blocks,Poisson and grouped binomial,glmmTMB and lme4,Type I error and coverage and convergence,MCSE and binomial intervals; compare not auto-select,protocol
+B11,CRD factorial 2x2x2,Poisson and grouped binomial,emmeans and wrapper,complete simple effect families and adjusted p values,abs 1e-8 plus rel 1e-8 for identical hypotheses,protocol
+B12,CRD,ordinal and multinomial,VGAM and ordinal if same link and constraints,category probabilities by label and sum,abs 1e-8 for normalization; only comparable if model identical,protocol
+B13,RCBD and split plot,Poisson,glmmTMB and DHARMa,alignment and conditional vs unconditional diagnostic behavior,seeded null/alternative simulations; MCSE; no p-value selection,protocol
+B14,RCBD random,Poisson,glmmTMB wrapper and native glmmTMB,fixed effects random intercept variance and predictions at zero random effects,1e-8 native reference tolerance,test_written
+B15,independent units,Gamma location-scale,gamlss wrapper and native gamlss,mu and sigma fitted values,1e-8 native reference tolerance,test_written

@@ -42,3 +42,8 @@ agri_audit(fit)
 ```
 
 The audit trail is part of the statistical result. It records why an engine was accepted and whether required experimental-unit terms were preserved.
+
+
+## Candidate release guide
+
+`vignette("v20-integrated-guide", package = "agriGLMflow")`. Examples and results still require local R validation.

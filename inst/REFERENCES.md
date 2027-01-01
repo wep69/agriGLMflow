@@ -26,3 +26,10 @@ References used as methodological evidence in the state-of-the-art vignette have
 - Archontoulis, S. V. & Miguez, F. E. (2015). Nonlinear Regression Models and Applications in Agricultural Research. *Agronomy Journal*, 107(2), 786-798. DOI: 10.2134/agronj2012.0506.
 
 The complete verified set is in `vignettes/references.bib`.
+
+## Additional verified references 02A
+
+- Hothorn et al. (2008). Simultaneous inference in general parametric models. Biometrical Journal, 50, 346--363. DOI: 10.1002/bimj.200810425.
+- Golzarri-Arroyo et al. (2022). Evaluation of the type I error rate when using parametric bootstrap analysis of a cluster randomized controlled trial with binary outcomes and a small number of clusters. Computer Methods and Programs in Biomedicine, 215, 106654. DOI: 10.1016/j.cmpb.2022.106654.
+- Hyun et al. (2026). Increased risk of type I errors for detecting heterogeneity of treatment effects in cluster-randomized trials using mixed-effect models. BMC Medical Research Methodology, 26, 30. DOI: 10.1186/s12874-025-02744-6.
+- Kosmidis et al. (2026). Extended-support beta regression for [0, 1] responses. Journal of the Royal Statistical Society Series C: Applied Statistics, 75, 139--157. DOI: 10.1093/jrsssc/qlaf039.

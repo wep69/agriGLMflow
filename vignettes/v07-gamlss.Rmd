@@ -9,9 +9,8 @@ vignette: >
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
-# The code below is displayed rather than knitted, but R CMD check (R >= 4.6.1)
-# extracts and runs it in a clean process. Attaching the package here is what
-# makes that step pass and keeps the examples copy-pasteable.
+# Examples are displayed without knitting their results.
+# Local R validation is required before relying on the examples.
 library(agriGLMflow)
 ```
 
@@ -66,3 +65,53 @@ Tier 2 is intentionally opt-in. A family is not promoted merely because its
 constructor exists in `gamlss.dist`; it must also have a defined support,
 parameter interpretation, diagnostic route and reproducible tests in
 `agriGLMflow`.
+
+# Conditional distribution predictions
+
+The fixed-effects adapters provide natural-scale parameters and conditional
+centiles or cumulative probabilities at a complete prediction grid. A centile
+of the fitted response distribution describes the distribution of a future
+response given its covariates, not estimation uncertainty in that centile.
+The experimental gamlss2 joint-draw intervals address the latter quantity.
+No independence assumption between estimated distributional parameters is made.
+The interval feature requires the native joint-draw API; it fails explicitly if
+unavailable. All results are pointwise. GAIC comparisons are descriptive and
+restricted to identical engine, family, links, observations, design and mean
+formula. No model is selected.
+
+```{r, eval=FALSE}
+agri_distribution_predict(m, type = "parameter")
+agri_distribution_predict(m, type = "quantile", probs = c(.1, .5, .9))
+agri_distribution_predict(m, type = "cdf", threshold = 2)
+# For an explicitly fitted gamlss2 model b:
+# agri_distribution_predict(b, type = "quantile", probs = .5, draws = 500)
+# agri_gaic(constant = a, varying = b)
+```
+
+# Predições distribucionais condicionais
+
+Os centis da distribuição ajustada descrevem a variabilidade da resposta em
+uma combinação de covariáveis. Não são intervalos de confiança do centil.
+No gamlss2, os intervalos experimentais obtidos por sorteios conjuntos dos
+coeficientes quantificam a incerteza pontual da estimativa do centil ou da
+probabilidade acumulada. Não são intervalos simultâneos. Blocos fixos são
+mantidos no nível indicado no grid, sem integração populacional. A comparação
+por GAIC não seleciona modelos. Os efeitos aleatórios permanecem bloqueados
+até que a representação dos estratos e a inferência sejam validadas.
+
+### Consolidated adapter scope
+
+The eight harmonized families have explicit natural-scale parameter contracts. All model variables must be supplied in complete analysis rows, and weights must be positive and aligned when supplied. Subset and missing-row overrides are not accepted. Fixed blocks remain in the model formula. The current distributional adapters cannot represent random experimental strata; choosing fixed rather than random blocks is a scientific design decision, never an automatic fallback. Native-reference tests for each family are written for local execution, not yet numerical evidence. Inspect `agri_engines()` for feature-level scope and `agri_distribution_predict()` for parameter predictions and conditional centiles.
+
+## Explicit tests for distributional predictors
+
+In the development adapter, fixed NO, GA, LOGNO, NBI, NBII and BE models support explicit Anodev types I and II using nested likelihood ratios, and type III using a verified joint covariance matrix. The other parameter formulas remain unchanged. For example, `agri_anova(model, type = "II", component = "sigma")` tests the scale predictor, not a treatment mean. Integer parameter counts and the likelihood evaluated on the original rows must agree. The adapter blocks unsupported smooths, random effects, custom likelihoods, BEINF and BCPE until the corresponding checks are validated. The Wald path does not substitute working covariance for joint covariance. No percentage of deviance or automatic model selection is provided. These routines await local R validation.
+
+## Parametric estimation uncertainty
+
+For registered fixed distributions, `agri_distribution_bootstrap()` refits simulated responses on the original design. Use `type = "parameter"`, `"quantile"` or `"cdf"` with an explicit reference grid. `agri_bootstrap_intervals()` computes pointwise percentile intervals, not prediction intervals for new individual responses. The native likelihood and fixed predictor spaces must be verified. Numerical calibration is pending.
+
+
+## Candidate release guide
+
+`vignette("v20-integrated-guide", package = "agriGLMflow")`. Examples and results still require local R validation.

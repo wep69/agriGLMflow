@@ -30,17 +30,26 @@
 #' Unified model diagnostics
 #' @export
 agri_diagnose <- function(object, simulate = FALSE, nsim = 250L,
-                          time = NULL, cluster = NULL, seed = 123, ...) {
+                          time = NULL, cluster = NULL, seed = 123, ...,
+                          dharma_mode = c("conditional", "unconditional", "backend_default"),
+                          spatial = NULL) {
   if (!inherits(object, "agri_model")) .agri_abort("'object' must be an agri_model.")
+  dharma_mode <- match.arg(dharma_mode)
+  if (isTRUE(simulate) && (!is.numeric(nsim) || length(nsim) != 1L || !is.finite(nsim) || nsim < 2 || nsim != floor(nsim) || nsim > .Machine$integer.max))
+    .agri_abort("nsim must be an integer of at least two within the R integer range.")
   fit <- object$engine_fit
   conv <- object$convergence
   messages <- conv$messages %||% character()
 
-  pear <- .safe_residuals(fit, "pearson")
+  pear <- if (object$engine %in% c("gamlss", "gamlss2") || .vgam_category_family(object)) numeric() else .safe_residuals(fit, "pearson")
   rdf <- .safe_df_residual(fit)
   disp_ratio <- if (length(pear) && is.finite(rdf) && rdf > 0) sum(pear^2, na.rm = TRUE) / rdf else NA_real_
   disp_status <- if (!is.finite(disp_ratio)) "not_available" else if (disp_ratio > 1.5) "possible_overdispersion" else if (disp_ratio < 0.65) "possible_underdispersion" else "acceptable"
-  if (disp_status != "acceptable" && disp_status != "not_available") messages <- c(messages, sprintf("Dispersion diagnostic: %s (ratio %.3f).", disp_status, disp_ratio))
+  if (object$engine %in% c("glmmTMB", "lme4", "GLMMadaptive") && is.finite(disp_ratio)) {
+    disp_status <- "descriptive_only"
+    messages <- c(messages, "Pearson dispersion in mixed models is descriptive; use simulation-based dispersion diagnostics.")
+  }
+  if (!disp_status %in% c("acceptable", "descriptive_only") && disp_status != "not_available") messages <- c(messages, sprintf("Dispersion diagnostic: %s (ratio %.3f).", disp_status, disp_ratio))
   res_skew <- if (length(pear)) .skewness_basic(pear) else NA_real_
   res_kurt <- if (length(pear)) .kurtosis_basic(pear) else NA_real_
   res_shape_status <- if (!is.finite(res_skew) || !is.finite(res_kurt)) "not_available" else if (abs(res_skew) > 1 || abs(res_kurt) > 2) "review_shape" else "acceptable"
@@ -48,16 +57,16 @@ agri_diagnose <- function(object, simulate = FALSE, nsim = 250L,
 
   y <- .response_vector(object)
   pred <- try(agri_predict(object, type = "response"), silent = TRUE)
-  zero_obs <- if (is.numeric(y)) mean(y == 0, na.rm = TRUE) else NA_real_
+  zero_obs <- if (!.vgam_category_family(object) && is.numeric(y)) mean(y == 0, na.rm = TRUE) else NA_real_
   zero_note <- "not_available"
   expected_zero <- NA_real_
   zero_interval <- c(NA_real_, NA_real_)
-  if (is.numeric(y) && object$family %in% c("poisson", "zip") && !inherits(pred, "try-error") && is.numeric(pred)) {
+  if (is.numeric(y) && identical(object$family, "poisson") && !.design_has_random(object$design) && !.check_random_syntax(object$formula) && is.null(object$ziformula) && !inherits(pred, "try-error") && is.numeric(pred)) {
     mu <- as.numeric(pred)
     expected_zero <- mean(exp(-pmax(mu, 0)), na.rm = TRUE)
     zero_note <- if (is.finite(expected_zero) && zero_obs > expected_zero * 1.25) "more_zeros_than_poisson_expectation" else "compatible_with_poisson_zero_rate"
   }
-  if (isTRUE(simulate) && is.numeric(y) && grepl("count", object$family_info$domain[1L])) {
+  if (isTRUE(simulate) && object$engine == "VGAM" && !.vgam_category_family(object) && is.numeric(y) && grepl("count", object$family_info$domain[1L])) {
     # Draw under a private seed so the caller's RNG state survives the call.
     zs <- .with_seed(seed, try(stats::simulate(fit, nsim = nsim), silent = TRUE))
     if (!inherits(zs, "try-error")) {
@@ -69,25 +78,26 @@ agri_diagnose <- function(object, simulate = FALSE, nsim = 250L,
     }
   }
 
-  dharma <- NULL
-  if (isTRUE(simulate) && object$engine %in% c("stats", "glmmTMB", "lme4", "GLMMadaptive") && requireNamespace("DHARMa", quietly = TRUE)) {
-    dharma <- .with_seed(seed, try(DHARMa::simulateResiduals(fit, n = nsim, plot = FALSE), silent = TRUE))
-    if (inherits(dharma, "try-error")) {
-      messages <- c(messages, "DHARMa simulation failed; native diagnostics retained.")
-      dharma <- NULL
-    }
+  dharma_result <- .agri_dharma_diagnostics(object, simulate && !.vgam_category_family(object), nsim, seed, dharma_mode)
+  if (isTRUE(simulate) && .vgam_category_family(object)) {
+    dharma_result$status <- "category_specific"
+    dharma_result$message <- "Category-specific DHARMa output is stored in VGAM$DHARMa, not a scalar residual object."
+  }
+  dharma <- dharma_result$residuals
+  if (!is.null(dharma_result$message)) messages <- c(messages, dharma_result$message)
+  if (!is.null(dharma) && is.matrix(dharma$simulatedResponse) && all(is.finite(dharma$simulatedResponse)) &&
+      (grepl("count", object$family_info$domain[1L]) || identical(object$family, "gamlss_BEINF"))) {
+    zfrac <- colMeans(dharma$simulatedResponse == 0)
+    expected_zero <- mean(zfrac)
+    zero_interval <- stats::quantile(zfrac, c(.025, .975), names = FALSE)
+    zero_note <- "descriptive_simulated_zero_rate"
   }
 
   random <- list(status = "not_applicable", near_zero = FALSE)
   if (object$engine %in% c("glmmTMB", "lme4", "GLMMadaptive")) {
-    vc <- if (object$engine == "glmmTMB") try(glmmTMB::VarCorr(fit), silent = TRUE) else if (object$engine == "lme4") try(lme4::VarCorr(fit), silent = TRUE) else try(fit$D, silent = TRUE)
-    if (!inherits(vc, "try-error")) {
-      vals <- suppressWarnings(as.numeric(unlist(vc)))
-      vals <- vals[is.finite(vals)]
-      random <- list(status = if (length(vals)) "available" else "not_available",
-                     near_zero = length(vals) && any(abs(vals) < 1e-8), values = vals)
-      if (isTRUE(random$near_zero)) messages <- c(messages, "At least one random-effect variance/covariance component is near the boundary.")
-    }
+    rc <- conv$random_covariance %||% .random_covariance_screen(fit, object$engine)
+    random <- list(status = rc$status, near_zero = rc$near_zero, values = rc$variances, details = rc)
+    if (isTRUE(random$near_zero)) messages <- c(messages, "At least one random-effect variance is below the descriptive, scale-dependent threshold 1e-8.")
     if (object$engine == "lme4" && requireNamespace("lme4", quietly = TRUE)) {
       sing <- try(lme4::isSingular(fit, tol = 1e-5), silent = TRUE)
       if (!inherits(sing, "try-error") && isTRUE(sing)) {
@@ -114,7 +124,10 @@ agri_diagnose <- function(object, simulate = FALSE, nsim = 250L,
   dep <- list(temporal = list(status = "not_requested"), cluster = list(status = "not_requested"))
   if (!is.null(time)) {
     tname <- if (is.character(time)) time else paste(deparse(substitute(time)), collapse = "")
-    if (tname %in% names(object$data) && length(pear)) {
+    if (length(tname) == 1L && tname %in% names(object$data) && length(pear) == nrow(object$data) &&
+        is.numeric(object$data[[tname]]) && all(is.finite(object$data[[tname]])) &&
+        !anyDuplicated(object$data[[tname]]) && is.null(cluster) && !.design_has_random(object$design) &&
+        !.check_random_syntax(object$formula)) {
       ord <- order(object$data[[tname]])
       ac <- try(stats::acf(pear[ord], plot = FALSE, na.action = stats::na.pass), silent = TRUE)
       if (inherits(ac, "try-error")) {
@@ -144,6 +157,9 @@ agri_diagnose <- function(object, simulate = FALSE, nsim = 250L,
     }
   }
 
+  dep$DHARMa_temporal <- .dharma_dependence(object, dharma, time, "temporal", cluster, seed)
+  dep$DHARMa_spatial <- .dharma_dependence(object, dharma, spatial, "spatial", cluster, seed)
+
   vgam_extra <- NULL
   if (object$engine == "VGAM") {
     vres <- try(stats::residuals(fit, type = "response"), silent = TRUE)
@@ -153,29 +169,58 @@ agri_diagnose <- function(object, simulate = FALSE, nsim = 250L,
       fitted_available = !inherits(vfit, "try-error"),
       simulation_method = "simulate.vlm when implemented by the selected VGAM family"
     )
+    if (.vgam_category_family(object)) {
+      vgam_extra$category <- tryCatch(.vgam_category_diagnostic(object, seed),
+        error = function(e) list(status = "failed", note = conditionMessage(e)))
+    }
+    if (isTRUE(simulate) && .vgam_category_family(object))
+      vgam_extra$DHARMa <- tryCatch(.vgam_category_dharma(object, nsim, seed),
+        error = function(e) list(status = "failed", note = conditionMessage(e)))
+    if (object$family %in% c("vgam_zipoisson", "vgam_zapoisson")) {
+      z <- tryCatch(stats::fitted(fit, type = "pobs0"), error = function(e) NULL)
+      if (is.numeric(z) && length(z) == nrow(object$data) && all(is.finite(z) & z >= 0 & z <= 1))
+        vgam_extra$observed_zero_probability <- list(status = "available", expected = mean(z), observed = zero_obs, per_row = as.numeric(z), note = "Descriptive fitted P(Y=0), not structural-zero probability.")
+      else vgam_extra$observed_zero_probability <- list(status = "unavailable")
+    }
   }
 
   gamlss_extra <- NULL
-  if (object$engine == "gamlss") {
-    rq <- try(stats::residuals(fit, type = "quantile"), silent = TRUE)
-    if (inherits(rq, "try-error")) rq <- try(stats::residuals(fit), silent = TRUE)
-    gamlss_extra <- list(randomized_quantile_residuals = if (inherits(rq, "try-error")) NULL else as.numeric(rq))
+  if (object$engine %in% c("gamlss", "gamlss2")) {
+    if (object$family %in% .gamlss2_ids()) {
+      gamlss_extra <- .distribution_residual_summary(object, seed)
+    } else if (object$engine == "gamlss") {
+      rq <- tryCatch(.with_seed(seed, stats::residuals(fit, type = "quantile")), error = function(e) e)
+      good <- !inherits(rq, "error") && is.numeric(rq) && length(rq) == nrow(object$data) && all(is.finite(rq))
+      gamlss_extra <- list(status = if (good) "available" else "unavailable", seed = seed,
+        randomized_quantile_residuals = if (good) as.numeric(rq) else NULL,
+        note = "Native quantile residuals only; no external simulation for this family.")
+    }
+    if (!is.null(gamlss_extra) && !identical(gamlss_extra$status, "available"))
+      messages <- c(messages, gamlss_extra$note, gamlss_extra$warnings)
   }
 
-  serious <- !isTRUE(conv$ok) || disp_status %in% c("possible_overdispersion", "possible_underdispersion")
+  if (nrow(dharma_result$tests) && any(dharma_result$tests$status != "available"))
+    messages <- c(messages, "At least one DHARMa test is unavailable, failed or returned a warning; inspect DHARMa_details.")
+  for (nm in c("DHARMa_temporal", "DHARMa_spatial")) {
+    if (dep[[nm]]$status %in% c("unavailable", "failed", "review"))
+      messages <- c(messages, dep[[nm]]$note, dep[[nm]]$warnings)
+  }
+  serious <- !.model_admissible(object) || disp_status %in% c("possible_overdispersion", "possible_underdispersion")
   overall <- if (serious) "problem" else if (length(messages)) "review" else "acceptable"
 
   out <- list(
     overall = overall,
-    convergence = list(status = if (isTRUE(conv$ok)) "acceptable" else "problem", details = conv),
+    convergence = list(status = if (.model_admissible(object)) "acceptable" else "problem", details = conv),
     dispersion = list(status = disp_status, ratio = disp_ratio, pearson_residuals = pear),
     zeros = list(status = zero_note, observed_fraction = zero_obs,
                  expected_fraction = expected_zero, simulated_interval = zero_interval),
-    residuals = list(pearson = pear, skewness = res_skew, excess_kurtosis = res_kurt, shape_status = res_shape_status),
+    residuals = list(pearson = pear, skewness = res_skew, excess_kurtosis = res_kurt, shape_status = res_shape_status,
+                     randomized_quantile = gamlss_extra$randomized_quantile_residuals),
     random = random,
     influence = influence,
     dependence = dep,
     DHARMa = dharma,
+    DHARMa_details = dharma_result[setdiff(names(dharma_result), "residuals")],
     VGAM = vgam_extra,
     GAMLSS = gamlss_extra,
     messages = unique(messages),
@@ -187,7 +232,10 @@ agri_diagnose <- function(object, simulate = FALSE, nsim = 250L,
 
 #' Extract convergence diagnostics
 #' @export
-agri_check_convergence <- function(object, ...) agri_diagnose(object, ...)$convergence
+agri_check_convergence <- function(object, ...) {
+  if (!inherits(object, "agri_model")) .agri_abort("'object' must be an agri_model.")
+  list(status = if (.model_admissible(object)) "acceptable" else "problem", details = object$convergence)
+}
 #' Extract dispersion diagnostics
 #' @export
 agri_check_dispersion <- function(object, ...) agri_diagnose(object, ...)$dispersion

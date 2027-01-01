@@ -1,0 +1,9 @@
+gate,criterion,status
+G09A01,Native grouped-binomial draws preserve trial totals for every row,pending_local
+G09A02,Whole random blocks and nested units preserved and relabelled,pending_local
+G09A03,Fixed blocks and unsupported sampling schemes rejected,pending_local
+G09A04,Fixed prediction reference and target identities preserved,pending_local
+G09A05,Every requested replicate represented in failure ledger,pending_local
+G09A06,Serial and installed-package PSOCK results agree on Windows 11,pending_local
+G09A07,Caller RNG restored for fixed seed and per-replicate seeds reproducible,pending_local
+G09A08,Percentile and BCa interval coverage and few-block calibration,pending_implementation

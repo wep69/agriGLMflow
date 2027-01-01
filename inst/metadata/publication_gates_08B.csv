@@ -1,0 +1,9 @@
+gate,criterion,status
+G08B01,HTML UTF-8 text escaping and row identifiers,pending_local
+G08B02,Word editable table content and Greek symbols,pending_local
+G08B03,Notes and actual adjustment metadata retained,pending_local
+G08B04,Unavailable outputs remain in ledger,pending_local
+G08B05,Existing targets preserved by default,pending_local
+G08B06,Separate export records partial failure and continues,pending_local
+G08B07,Word page widths and repeating headers inspected locally,pending_local
+G08B08,Legacy agri_export modes unchanged,pending_local

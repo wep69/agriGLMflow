@@ -1,0 +1,244 @@
+---
+title: "Integrated candidate release guide"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Integrated candidate release guide}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(eval = FALSE, collapse = TRUE, comment = "#>")
+```
+
+**Version 0.99.0.9003.** Code examples for local execution, without simulated results or numerical validation in this edition. Declare the design, response support, eligible engine and audit decisions. Do not select by P or AIC alone. Check optional dependencies and admissibility before inference.
+
+## Count and grouped-binomial factorials
+
+Keep the denominator. Each alphabet compares one factor within the others. Global Holm applies to the declared family, not every analysis.
+
+Corresponding source script `inst/examples/factorial_workflow_05d.R`.
+
+```{r eval=FALSE}
+# Run on the local R installation. Explicit requests do not use omnibus P.
+library(agriGLMflow)
+if (all(vapply(c("emmeans", "multcompView"), requireNamespace, logical(1), quietly = TRUE))) {
+  set.seed(50504)
+  d <- expand.grid(adubo = factor(1:3), agua = factor(1:2),
+                   cultivar = factor(1:2), bloco = factor(1:12))
+  eta <- .2 * as.integer(d$adubo) + .15 * as.integer(d$agua) *
+    as.integer(d$cultivar) + .03 * as.integer(d$bloco)
+  d$contagem <- rpois(nrow(d), exp(2 + eta))
+  d$total <- 50L
+  d$sucesso <- rbinom(nrow(d), d$total, plogis(-2 + eta))
+  for (fam in c("poisson", "binomial")) {
+    w <- agri_workflow(d, response = if (fam == "poisson") "contagem" else "sucesso",
+      denominator = if (fam == "binomial") "total" else NULL,
+      treatment = c("adubo", "agua", "cultivar"), design = "factorial", family = fam,
+      design_args = list(block = "bloco", block_effect = "fixed"),
+      model_args = list(engine = "stats"), posthoc = FALSE, make_figures = FALSE,
+      anova_args = list(type = "II", test = "LR", language = "pt"),
+      factorial_args = list(factors = c("adubo", "agua", "cultivar"),
+        adjust = "holm", scope = "global", language = "pt"))
+    print(w$anova)
+    print(w$factorial$status)
+    print(w$factorial$table)
+    print(w$factorial$families)
+    print(w$factorial$pair_ledger)
+    print(agri_audit(w))
+    print(agri_report(w, file = tempfile(fileext = ".md")))
+  }
+}
+```
+
+## Planned contrasts
+
+Coefficient orthogonality does not imply independence. Tukey is for all pairs; Holm or Bonferroni can adjust arbitrary planned contrasts.
+
+Corresponding source script `inst/examples/planned_contrasts_06a.R`.
+
+```{r eval=FALSE}
+# Local example, no figure. Run after installing the candidate package.
+library(agriGLMflow)
+set.seed(6201)
+d <- expand.grid(trt = factor(c("Control", "Low", "High")), block = factor(seq_len(12)))
+d$y <- stats::rpois(nrow(d), exp(1.5 + c(0, 0.2, 0.5)[as.integer(d$trt)] + 0.03 * as.integer(d$block)))
+des <- agri_design(d, "rcbd", treatment = "trt", block = "block", block_effect = "fixed")
+m <- agri_model(d, design = des, response = "y", family = "poisson", engine = "stats")
+C <- list(low_control = c(Control = -1, Low = 1, High = 0),
+          high_control = c(Control = -1, Low = 0, High = 1))
+for (a in c("holm", "bonferroni", "BH", "BY", "none")) {
+  x <- agri_planned_contrasts(m, ~ trt, C, adjust = a, scale = "response")
+  print(x$table)
+  print(x$orthogonality)
+}
+O <- list(control_vs_active = c(Control = -2, Low = 1, High = 1),
+          low_vs_high = c(Control = 0, Low = -1, High = 1))
+x <- agri_planned_contrasts(m, "trt", O)
+print(x$coefficients)
+print(agri_audit(x))
+# Proportions with a known denominator, native binomial model via response object.
+d$trials <- 30L
+d$success <- stats::rbinom(nrow(d), d$trials, stats::plogis(-0.8 + c(0, .3, .7)[as.integer(d$trt)]))
+desb <- agri_design(d, "rcbd", treatment = "trt", block = "block", block_effect = "fixed")
+mb <- agri_model(d, design = desb, response = "success", denominator = "trials",
+                 family = "binomial", engine = "stats")
+print(agri_planned_contrasts(mb, "trt", C, adjust = "holm", scale = "response")$table)
+```
+
+## Distributions and quantiles
+
+GAMLSS2 is experimental and restricted to fixed effects. Conditional quantiles are not confidence intervals. GAIC is descriptive.
+
+Corresponding source script `inst/examples/distribution_03b.R`.
+
+```{r eval=FALSE}
+# Run locally after installing the development candidate.
+library(agriGLMflow)
+set.seed(3032)
+d <- expand.grid(block = factor(1:8), trt = factor(letters[1:3]), rep = 1:6)
+d$y <- rgamma(nrow(d), shape = 8, scale = as.integer(d$trt)/8)
+nd <- expand.grid(block = levels(d$block)[1], trt = levels(d$trt))
+for (engine in c("gamlss", "gamlss2")) {
+  if (!requireNamespace(engine, quietly = TRUE) || !requireNamespace("gamlss.dist", quietly = TRUE)) {
+    message("Missing backend: ", engine); next
+  }
+  a <- agri_gamlss(data = d, formula = y ~ trt + block, engine = engine)
+  b <- agri_gamlss(data = d, formula = y ~ trt + block, sigma = ~trt, engine = engine)
+  print(agri_distribution_predict(b, nd, type = "parameter"))
+  print(agri_distribution_predict(b, nd, type = "quantile", probs = c(.1, .5, .9)))
+  print(agri_distribution_predict(b, nd, type = "cdf", threshold = 2))
+  print(agri_gaic(constant = a, varying = b, k = 2))
+  if (engine == "gamlss2" && requireNamespace("distributions3", quietly = TRUE)) {
+    print(agri_distribution_predict(b, nd, type = "quantile", probs = .5, draws = 500, seed = 3032))
+  }
+}
+```
+
+## DHARMa diagnostics
+
+Inspect simulations, residuals and temporal/spatial alignment; P values do not select a family.
+
+Corresponding source script `inst/examples/distribution_diagnostics_03d.R`.
+
+```{r eval=FALSE}
+library(agriGLMflow)
+set.seed(3034)
+d <- data.frame(trt = factor(rep(letters[1:3], each = 80)), day = 1:240,
+                east = rep(1:20, 12), north = rep(1:12, each = 20))
+d$y <- rgamma(nrow(d), shape = 8, scale = as.integer(d$trt)/8)
+for (engine in c("gamlss", "gamlss2")) {
+  if (!requireNamespace(engine, quietly = TRUE) || !requireNamespace("gamlss.dist", quietly = TRUE) ||
+      !requireNamespace("DHARMa", quietly = TRUE)) { message("Missing optional backend: ", engine); next }
+  m <- agri_gamlss(data = d, formula = y ~ trt, sigma = ~trt, engine = engine)
+  dg <- agri_diagnose(m, simulate = TRUE, nsim = 1000L, seed = 3034L,
+                       time = "day", spatial = c("east", "north"))
+  print(dg$DHARMa_details$tests)
+  print(dg$dependence$DHARMa_temporal)
+  print(dg$dependence$DHARMa_spatial)
+  print(head(dg$GAMLSS$worm))
+  print(head(dg$GAMLSS$by_parameter))
+}
+```
+
+## Bootstrap and stability
+
+Percentile intervals are pointwise. Letter-sharing frequencies are not P values. BCa and wild cluster have explicit restrictions.
+
+Corresponding source script `inst/examples/bootstrap_workflow_09e.R`.
+
+```{r eval=FALSE}
+# Run after installing the development candidate. No file or figure generation by default.
+library(agriGLMflow)
+set.seed(905)
+for (family in c("poisson", "binomial")) {
+  d <- expand.grid(adubo=factor(1:2), agua=factor(1:2), cultivar=factor(1:2), bloco=factor(1:12))
+  d$n <- 40L
+  eta <- .5*(d$adubo == "2") + .3*(d$agua == "2")*(d$cultivar == "2")
+  d$y <- if (family == "poisson") rpois(nrow(d),exp(2+eta)) else rbinom(nrow(d),d$n,plogis(-.8+eta))
+  w <- agri_workflow(d, "y", denominator=if(family=="binomial") "n" else NULL,
+    treatment=c("adubo","agua","cultivar"), design="factorial", family=family,
+    design_args=list(block="bloco",block_effect="fixed"), model_args=list(engine="stats"), posthoc=FALSE,
+    bootstrap_args=list(means=list(operation="means",args=list(specs="adubo",bootstrap=1000L,bootstrap_seed=905L)),
+      cld=list(operation="cld",args=list(factors=c("adubo","agua","cultivar"),adjust="holm",scope="global",R=1000L,seed=906L))),
+    publication_args=list(language="pt"))
+  print(w$bootstrap$ledger)
+  print(w$bootstrap$jobs$means$table)
+  print(w$bootstrap$jobs$cld$table)
+  # Optional local graphics: agri_plot_cld_stability(w$bootstrap$jobs$cld$result)
+}
+```
+
+## Multiple responses
+
+Each response has its own model. Across-response adjustments use prespecified hypotheses and raw P values; they do not change letters or intervals.
+
+Corresponding source script `inst/examples/multiresponse_10d.R`.
+
+```{r eval=FALSE}
+# Complete the earlier example with the explicit plan before fitting.
+# Source this script only after installing the candidate and dependencies.
+library(agriGLMflow)
+d <- data.frame(trt=factor(rep(c("A","B"),each=8)),
+  y=c(2,3,5,4,3,6,7,5,5,8,7,4,6,9,6,8),
+  z=c(3,5,4,6,5,4,3,6,7,8,6,7,8,9,5,7),n=12L)
+h <- list(H1=list(response="y",source="anova",keys=c(source="trt",component="conditional")),
+  H2=list(response="z",source="anova",keys=c(source="trt",component="conditional")))
+w <- agri_multiresponse(d,c("y","z"),treatment="trt",
+  response_args=list(y=list(family="poisson"),z=list(family="binomial",denominator="n")),
+  workflow_args=list(posthoc=FALSE,anova_args=list(type="I",test="LR")),
+  adjustment_args=list(hypotheses=h,adjust="BY"))
+w$adjustment$table
+agri_publication_tables(w,language="pt")$tables$across_response_tests
+# agri_report(w,file="batch.md")
+# source(system.file("simulation","multiresponse_validation_10d.R",package="agriGLMflow"))
+# run_multiresponse_validation_10d("evidence_10d_smoke",mode="smoke")
+```
+
+## Publication export
+
+Four formats reuse the same table, notes and ledger. Execute locally to inspect glyphs and pagination.
+
+Corresponding source script `inst/examples/publication_batch_08d.R`.
+
+```{r eval=FALSE}
+# Run on the local R installation. Explicit requests do not use omnibus P.
+library(agriGLMflow)
+if (all(vapply(c("emmeans", "multcompView"), requireNamespace, logical(1), quietly = TRUE))) {
+  set.seed(50504)
+  d <- expand.grid(adubo = factor(1:3), agua = factor(1:2),
+                   cultivar = factor(1:2), bloco = factor(1:12))
+  eta <- .2 * as.integer(d$adubo) + .15 * as.integer(d$agua) *
+    as.integer(d$cultivar) + .03 * as.integer(d$bloco)
+  d$contagem <- rpois(nrow(d), exp(2 + eta))
+  d$total <- 50L
+  d$sucesso <- rbinom(nrow(d), d$total, plogis(-2 + eta))
+  for (fam in c("poisson", "binomial")) {
+    w <- agri_workflow(d, response = if (fam == "poisson") "contagem" else "sucesso",
+      denominator = if (fam == "binomial") "total" else NULL,
+      treatment = c("adubo", "agua", "cultivar"), design = "factorial", family = fam,
+      design_args = list(block = "bloco", block_effect = "fixed"),
+      model_args = list(engine = "stats"), posthoc = FALSE, make_figures = FALSE,
+      anova_args = list(type = "II", test = "LR", language = "pt"),
+      publication_args = list(language = "pt"),
+      factorial_args = list(factors = c("adubo", "agua", "cultivar"),
+        adjust = "holm", scope = "global", language = "pt"))
+    # The same snapshot feeds every format. This is an opt-in publication step.
+    print(w$publication$status)
+    print(w$publication$tables$ledger)
+    out <- tempfile(paste0("publication-", fam, "-")); dir.create(out)
+    print(agri_export_table_batch(w$publication$tables, out))
+    print(w$anova)
+    print(w$factorial$status)
+    print(w$factorial$table)
+    print(w$factorial$families)
+    print(w$factorial$pair_ledger)
+    print(agri_audit(w))
+    print(agri_report(w, file = tempfile(fileext = ".md")))
+  }
+}
+```
+
+## Local validation
+
+See `VALIDACAO_WINDOWS_11.md` in the source. Pending gates are not approvals. Use the thematic vignettes for details and `inst/metadata` for traceability.

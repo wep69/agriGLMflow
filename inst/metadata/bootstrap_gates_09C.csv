@@ -1,0 +1,9 @@
+gate,criterion,status
+G09C01,Native likelihood and analysis row identity agree for extended fits,pending_local
+G09C02,Fixed Gamma parameter and centile targets match plug-in predictions for both engines,pending_local
+G09C03,VGAM scalar count simulations preserve support and reference rows,pending_local
+G09C04,VGAM individual category labels and probabilities preserve identity,pending_local
+G09C05,GLMMadaptive draws new random effects while preserving block rows,pending_local
+G09C06,Scalar mean and contrast intervals do not report adjusted tests,pending_local
+G09C07,Extended percentile coverage and failure accounting in repeated simulation,pending_local
+G09C08,Serial and PSOCK extended bootstrap results agree for the same seeds,pending_local

@@ -128,7 +128,7 @@
 agri_families <- function(tier = NULL, engine = NULL, response_type = NULL) {
   x <- .family_registry()
   if (!is.null(tier)) x <- x[x$tier %in% tier, , drop = FALSE]
-  if (!is.null(engine)) x <- x[x$engine %in% engine, , drop = FALSE]
+  if (!is.null(engine)) x <- x[x$engine %in% engine | ("gamlss2" %in% engine & x$id %in% .gamlss2_ids()), , drop = FALSE]
   if (!is.null(response_type)) {
     keep <- vapply(strsplit(x$response_type, "\\|"), function(z) response_type %in% z, logical(1))
     x <- x[keep, , drop = FALSE]
@@ -198,7 +198,10 @@ agri_family_candidates <- function(response, design = NULL, tier = 1L, include_s
   if (!is.null(design) && .design_has_random(design)) {
     cand <- cand[cand$random_effects, , drop = FALSE]
   }
-  unique(cand$id)
+  keep <- vapply(seq_len(nrow(cand)), function(i) {
+    !inherits(try(.check_family_support(response, cand[i, , drop = FALSE]), silent = TRUE), "try-error")
+  }, logical(1))
+  unique(cand$id[keep])
 }
 
 #' Define an expert backend family without adding it to automatic screening

@@ -1,0 +1,10 @@
+gate,criterion,evidence_status
+AD01,all explicit tables share existing column names and schema version; native API unchanged,test_written
+AD02,noncomputed rows have missing P; computed rows have valid df statistic and P,test_written
+AD03,percentages restricted to valid sequential stats GLM treatment hypotheses,test_written
+AD04,Gaussian balanced sequential F SS and P agree with native lm ANOVA at tolerance 1e-7,test_written
+AD05,unbalanced Gaussian II and III F agree with independent nested lm matrix reference at tolerance 1e-7,test_written
+AD06,all numerical reference tests from 04A through 04D pass on local R,pending_local
+AD07,boundary Monte Carlo calibration and failure bounds pass locally,pending_local
+AD08,all unsupported or nonestimable hypotheses lack P and report reasons,pending_local
+AD09,R CMD check with no errors or warnings and documented notes,pending_local

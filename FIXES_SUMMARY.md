@@ -1,3 +1,5 @@
+> Historical record for version 0.1.0. Runtime validation has not been reproduced in the current environment. See the accompanying audit evidence for actual command results.
+
 # R CMD check Fixes Summary
 
 ## WARNING 1: inst/doc invalid file names

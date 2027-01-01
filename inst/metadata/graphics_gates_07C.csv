@@ -1,0 +1,10 @@
+gate,criterion,status
+G07C01,Workflow graphics are optional and do not trigger inferential requests,pending_local
+G07C02,Factorial figure retains the exact recorded response-scale table,pending_local
+G07C03,Contrast figure retains the exact recorded table and interval metadata,pending_local
+G07C04,Stored residual plots refuse mismatched scalar lengths or matrices,pending_local
+G07C05,Plot failures and warnings are recorded without discarding the fitted model,pending_local
+G07C06,Batch preflight rejects duplicate and reserved portable names and existing targets,pending_local
+G07C07,Batch records device failure and actual file size and raster dimensions,pending_local
+G07C08,All four export formats reviewed on Windows with Greek glyph coverage and legibility,pending_local
+G07C09,All 07A and 07B vdiffr snapshots reviewed manually before acceptance,pending_local

@@ -1,0 +1,15 @@
+gate,scope,metric,criterion,evidence_status
+MC01,all scenarios,replicate completeness,all requested seeds and outcomes or explicit failures,runner_written
+MC02,Poisson and grouped binomial RCBD,fit failures,upper MC bound <= 0.05,runner_written
+MC03,global null and partial alternatives,FWER Tukey Holm Dunnett,upper MC bound <= 0.075,runner_written
+MC04,global null and partial alternatives,FDR BH BY reference pipeline,upper MC bound <= 0.075,runner_written
+MC05,prespecified link contrast,pointwise Wald coverage,lower MC bound >= 0.925,runner_written
+MC06,four treatment levels,CLD disagreement with Tukey pair decisions,upper MC bound <= 0.005,runner_written
+MC07,Poisson random intercept null,DHARMa conditional uniformity dispersion zeros,upper MC bound <= 0.075 per test,runner_written
+MC08,Poisson random intercept alternative,DHARMa conditional and unconditional sensitivity,report rates and missing outcomes without automatic selection,runner_written
+MC09,split plot and factorial three factors,Anodev and simple effect CLD,explicit hypotheses and strata; rank and global null FWER,protocol_only
+MC10,cluster bootstrap 3 4 6 10 20 blocks,coverage and failure rate,lower MC bound >= 0.925; compare parametric and cluster without dropping failures,protocol_only
+MC11,BCa interval,independent-unit jackknife and acceleration,verify endpoint computation and degeneracy handling,protocol_only
+MC12,multiple responses,across-response BH BY Holm,define family and simulate dependence plus partial nulls,protocol_only
+MC13,DHARMa GLMMadaptive and external residuals,row alignment and predictive draws,verify permutation mapping and conditional or unconditional estimand,protocol_only
+MC14,GAMLSS2 and VGAM,distributional diagnostic calibration,validate predictive draws and discrete randomization before DHARMa creation,protocol_only

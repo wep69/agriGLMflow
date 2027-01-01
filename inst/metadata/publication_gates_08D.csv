@@ -1,0 +1,8 @@
+gate,criterion,status
+G08D01,Common publication snapshot across all four formats,pending_local
+G08D02,Blocked destination or unavailable dependency does not stop other formats,pending_local
+G08D03,Workflow preparation is explicit and does not write files or refit,pending_local
+G08D04,Malformed table isolated with reason and original result preserved,pending_local
+G08D05,All prior publication gates rerun on Windows 11,pending_local
+G08D06,Review formatting against agriExpFlow and verify Greek letters,pending_local
+G08D07,Independent response identifiers used in future multiresponse exports,pending_implementation

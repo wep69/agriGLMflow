@@ -9,9 +9,8 @@ vignette: >
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
-# The code below is displayed rather than knitted, but R CMD check (R >= 4.6.1)
-# extracts and runs it in a clean process. Attaching the package here is what
-# makes that step pass and keeps the examples copy-pasteable.
+# Examples are displayed without knitting their results.
+# Local R validation is required before relying on the examples.
 library(agriGLMflow)
 ```
 
@@ -19,7 +18,7 @@ library(agriGLMflow)
 
 ```{r}
 data(agri_insects)
-des <- agri_design(agri_insects, "crd", treatment="treatment")
+des <- agri_design(agri_insects, "rcbd", treatment="treatment", block="block", block_effect="fixed")
 fit <- agri_model(agri_insects, response="insects", design=des,
                   family="poisson", engine="stats")
 ```
@@ -32,11 +31,11 @@ fit <- agri_model(agri_insects, response="insects", design=des,
 # a much larger bootstrap (R in the thousands) and a power simulation of at
 # least 1000 replicates per scenario before any precision is claimed.
 sim <- agri_simulate(fit,nsim=100,seed=2026)
-boot <- agri_bootstrap(fit,R=25,type="cluster",unit="block")
+boot <- agri_bootstrap(fit,R=25,type="parametric")
 pow <- agri_power(fit,term="treatment",nsim=25)
 ```
 
-Cluster bootstrap resamples experimental units rather than assuming individual observations are exchangeable. Parametric bootstrap simulates from the fitted model. Power is simulation-based and therefore conditional on the fitted parameterization.
+Cluster bootstrap resamples whole independent random blocks or independent rows within treatment cells in an unblocked design. Fixed blocks require a different sampling plan; here the parametric bootstrap preserves the original blocks. Parametric bootstrap simulates from the fitted model. Power is simulation-based and therefore conditional on the fitted parameterization.
 
 For software-validation studies, seeds and scenario definitions should be frozen before final package comparisons.
 
@@ -60,3 +59,20 @@ changes cannot silently alter the article experiments.
 simdir <- system.file("simulation", package = "agriGLMflow")
 read.csv(file.path(simdir, "scenario_grid.csv")) |> head()
 ```
+
+## Pointwise bootstrap uncertainty
+
+`agri_bootstrap_intervals()` reuses the original bootstrap predictions. Supply a named weight matrix to average a fixed reference, and optional named zero-sum contrasts or numerator/denominator pairs. A ratio of average response predictions is not automatically a link-scale contrast. Mixed predictions set random effects to zero, rather than integrating over their distribution.
+
+```{r eval=FALSE}
+b <- agri_bootstrap(fit, R = 2000, type = "parametric", statistic = "prediction")
+ic <- agri_bootstrap_intervals(b, method = "percentile")
+agri_publication_tables(ic)
+```
+
+BCa is restricted to ordinary nonparametric sampling of independent units (whole random blocks or one row stratum) with at least ten deletion units and complete refits. Parametric and multistratum acceleration are not implemented. All intervals are pointwise. The tail-size and replicate gates are safeguards, not evidence of coverage. See `bootstrap_intervals_09B.R` and the separate coverage runner in `inst/simulation/bootstrap_coverage_09b.R` for local validation.
+
+
+## Candidate release guide
+
+`vignette("v20-integrated-guide", package = "agriGLMflow")`. Examples and results still require local R validation.

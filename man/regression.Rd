@@ -84,3 +84,49 @@ with components:
 \code{agri_compare_curves()} returns the common and group-specific curves
 together with the level, shape and overall curve-difference tests.
 }
+\examples{
+# Scenario 1: quadratic dose response and quadratic curves by group
+library(agriGLMflow)
+set.seed(501)
+fit <- agri_regression(agri_dose, "yield", "dose", model = "quadratic")
+fit$model
+dd <- expand.grid(dose = c(0, 25, 50, 100, 150, 200),
+                  group = c("A", "B"), rep = 1:4)
+dd$y <- ifelse(dd$group == "A",
+               40 + 0.25 * dd$dose - 0.0006 * dd$dose^2,
+               35 + 0.18 * dd$dose - 0.0004 * dd$dose^2) +
+  rnorm(nrow(dd), 0, 2)
+agri_compare_curves(dd, "y", "dose", "group", model = "quadratic")
+
+# Scenario 2: saturating responses (linear plateau and Mitscherlich curves)
+library(agriGLMflow)
+set.seed(502)
+fit <- agri_regression(agri_dose, "yield", "dose", model = "linear_plateau")
+fit$model
+dd <- expand.grid(dose = c(0, 25, 50, 100, 150, 200),
+                  cultivar = c("Early", "Late"), rep = 1:4)
+dd$y <- ifelse(dd$cultivar == "Early",
+               70 - 40 * exp(-0.02 * dd$dose),
+               60 - 35 * exp(-0.012 * dd$dose)) + rnorm(nrow(dd), 0, 2)
+agri_compare_curves(dd, "y", "dose", "cultivar", model = "mitscherlich")
+
+# Scenario 3: count response declining with dose (Poisson curves)
+library(agriGLMflow)
+set.seed(503)
+x <- rep(c(0, 10, 20, 40, 80), each = 6)
+sim <- data.frame(x = x, y = rpois(length(x), exp(3 - 0.02 * x)))
+fit <- agri_regression(sim, "y", "x", model = "quadratic", family = "poisson")
+fit$model
+dd <- expand.grid(dose = c(0, 10, 20, 40, 80),
+                  group = c("A", "B"), rep = 1:6)
+dd$y <- rpois(nrow(dd),
+              exp(ifelse(dd$group == "A", 3.2 - 0.025 * dd$dose,
+                         3.0 - 0.012 * dd$dose)))
+agri_compare_curves(dd, "y", "dose", "group", model = "quadratic",
+                    family = "poisson")
+}
+\references{
+Archontoulis, S. V., Miguez, F. E. (2015). Nonlinear Regression Models and Applications in Agricultural Research. \emph{Agronomy Journal}, 107, 786-798. \doi{10.2134/agronj2012.0506}
+
+Wood, S. N. (2025). Generalized Additive Models. \emph{Annual Review of Statistics and Its Application}, 12, 497-526. \doi{10.1146/annurev-statistics-112723-034249}
+}

@@ -9,9 +9,8 @@ vignette: >
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
-# The code below is displayed rather than knitted, but R CMD check (R >= 4.6.1)
-# extracts and runs it in a clean process. Attaching the package here is what
-# makes that step pass and keeps the examples copy-pasteable.
+# Examples are displayed without knitting their results.
+# Local R validation is required before relying on the examples.
 library(agriGLMflow)
 ```
 
@@ -23,3 +22,33 @@ VGAM acrescenta multinomial, modelos ordinais cumulative/adjacent/continuation/s
 data(agri_multiclass)
 m <- agri_multinomial(agri_multiclass,status~treatment)
 ```
+
+# Inferência por categoria e diagnóstico
+
+O bootstrap paramétrico para resposta categórica individual conserva as linhas do delineamento e a população de referência. Cada resposta simulada é sorteada da distribuição categórica ajustada. A inferência exige independência condicional aos efeitos fixos. Réplicas com categorias ausentes, reajustes inadmissíveis ou predições inválidas são contabilizadas. Se menos de 95% forem bem-sucedidas, retornam-se apenas estimativas. Menos de 199 réplicas têm caráter exploratório. Para composições e contagens agrupadas, retornam-se apenas estimativas pontuais de participações esperadas.
+
+A família inclui todos os contrastes e categorias, separadamente em cada estrato de efeito simples explicitamente solicitado. Holm, Bonferroni, BH e BY ajustam valores de P, sem transformar intervalos percentis pontuais em simultâneos. BH exige condições de dependência não demonstradas automaticamente; BY e Holm são alternativas para dependência geral. As solicitações legadas de Tukey e Dunnett usam uma aproximação bootstrap max-t, não os testes exatos. O controle deve ser informado. Letras continuam bloqueadas.
+
+```{r, eval=FALSE}
+a <- agri_means(m, "treatment", bootstrap=999L)
+c <- agri_contrasts(m, "treatment", adjust="holm", bootstrap=999L)
+c$inference$category_bootstrap
+agri_diagnose(m, simulate=TRUE, nsim=1000L)$VGAM$DHARMa$tests
+```
+
+Para respostas nominais, os diagnósticos DHARMa usam indicadores de cada categoria, derivados de simulações conjuntas. Para ordinais, respeitam a ordem natural. Os testes são exploratórios e não selecionam famílias.
+
+### Escopo consolidado dos adaptadores
+
+A matriz de `agri_engines()` distingue predições por categoria, intervalos experimentais e diagnósticos externos. O VGAM exige linhas completas e não permite substituir a amostra por `subset` ou `na.action`. A reamostragem legada de modelos não categóricos continua bloqueada. A nova interface paramétrica experimental contempla contagens Poisson positivas, alteradas e inflacionadas de zeros, quando a simulação nativa e a identidade das linhas passam nas verificações. Os intervalos são pontuais, sem testes ajustados. Os efeitos aleatórios continuam bloqueados; não se deve substituir um estrato experimental por um efeito fixo sem justificativa científica. Os novos testes ainda dependem da execução local em R.
+
+## Análise de deviance conjunta
+
+Para respostas categóricas individuais e modelos fixos compatíveis, `agri_anova(modelo, type = "II", component = "category", language = "pt")` testa hipóteses aninhadas por razão de verossimilhança. O tipo III utiliza restrições conjuntas dos coeficientes, após conferir a covariância e as matrizes de restrição do VGAM. O teste global não compara probabilidades isoladas nem autoriza letras por categoria. Respostas agrupadas, composições, suavizadores e restrições personalizadas permanecem bloqueados. Os testes são assintóticos e a validação numérica está pendente.
+
+Nos modelos fixos GAMLSS e gamlss2 contemplados, `component = "mu"` ou `component = "sigma"` identifica o preditor testado; os demais parâmetros permanecem na especificação. Não se escolhe família, motor ou desdobramento pelo valor de P.
+
+
+## Guia da versão candidata
+
+`vignette("pt-05-guia-integrado", package = "agriGLMflow")`. Exemplos e resultados ainda exigem validação local em R.

@@ -9,9 +9,8 @@ vignette: >
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
-# The code below is displayed rather than knitted, but R CMD check (R >= 4.6.1)
-# extracts and runs it in a clean process. Attaching the package here is what
-# makes that step pass and keeps the examples copy-pasteable.
+# Examples are displayed without knitting their results.
+# Local R validation is required before relying on the examples.
 library(agriGLMflow)
 ```
 
@@ -29,7 +28,7 @@ agri_means(fit,"treatment",scale="response")
 agri_contrasts(fit,"treatment",method="pairwise",adjust="tukey")
 ```
 
-For VGAM multinomial or compositional models, the post-hoc target is a standardized category probability or composition rather than an artificial scalar mean. `agri_means()` therefore standardizes predictions over the observed covariate distribution and can bootstrap confidence intervals.
+For VGAM multinomial or compositional models, the post-hoc target is a standardized category probability or composition rather than an artificial scalar mean. `agri_means()` therefore standardizes predictions over the observed covariate distribution and can bootstrap confidence intervals for supported individual categorical outcomes only.
 
 # Treatment-versus-control comparisons
 
@@ -47,7 +46,72 @@ agri_contrasts(
 ```
 
 For model classes natively supported by `emmeans`, the package uses the
-corresponding treatment-versus-control contrast family. For standardized VGAM
-and GLMMadaptive predictions, a bootstrap route is used when simultaneous
-inference is requested; unsupported adjustments are reported rather than
-silently approximated.
+corresponding treatment-versus-control contrast family. For supported individual categorical VGAM predictions, a bootstrap route is used when simultaneous inference is requested. The actual adjustment is recorded; max-t is not exact Tukey or Dunnett. The legacy GLMMadaptive bootstrap remains blocked. A restricted parametric adapter for log-Poisson with one declared random block intercept provides experimental fixed-reference percentile intervals only. Use adjust = "none" explicitly for contrasts.
+
+## Mixed-model omnibus hypotheses
+
+The explicit Anodev interface supports conditional type I and II LR and type III Wald for glmmTMB, lme4 and GLMMadaptive. The LR tests use marginal maximum likelihood with the original random structure and nuisance components retained; REML fits with different fixed effects are not compared. Type III Wald tests use the coefficient block and its covariance; factorial interactions require centered factor contrasts. For glmmTMB, use `component = "zero"` or `component = "dispersion"` with type III Wald to test the corresponding predictor. The test is on the parameter link, not a contrast of unconditional response means. Mixed likelihood reductions do not have a percent-deviance interpretation. Random components are listed without ordinary chi-square P values. Few grouping levels may make asymptotic inference unreliable. No test determines model selection or automatically triggers simple effects.
+
+```{r eval=FALSE}
+agri_anova(model, type = "II", test = "LR")
+agri_anova(model, type = "III", test = "Wald")
+```
+
+These adapters are development implementations pending local numerical checks. The script `inst/examples/anodev_04b.R` contains reproducible three-factor count and grouped-binomial examples.
+
+## Separate variance-component test
+
+`agri_variance_test(model, method = "bootstrap", B = 999, seed = 123)` is a separate development interface for a single random intercept in an unweighted Poisson log-link lme4 GLMM fitted by Laplace approximation. It uses the original fixed and random matrices, simulating under the hypothesis of zero variance. The asymptotic `method = "mixture"` is optional and blocked for fewer than ten groups; this threshold is descriptive, not a mathematical guarantee. Failed replicates remain in the denominator, with conservative P bounds and a Monte Carlo interval. More than five percent failures suppress P. Boundary estimates alone do not invalidate this specific test. Neither method changes the original fit or determines whether to drop blocks. Other families and complex structures are blocked pending validation. See the local example `inst/examples/anodev_04d.R` and the lme4 [refit documentation](https://lme4.github.io/lme4/reference/refit.html).
+
+## Unified Anodev interpretation
+
+Explicit tables retain the same columns across engines. Only computed rows have P values. For ordinary GLMs, sequential percent deviance refers to the baseline with fixed blocks retained. For mixed and distributional LR, the deviance column is twice the difference in nested log likelihoods; its mean is omitted. Wald has no deviance reduction. F is exact under the usual Gaussian linear-model assumptions and approximate for non-Gaussian estimated-dispersion models. Type II excludes higher-order relatives, while type III tests the specified coefficient space including interactions under appropriate coding. The type is chosen before examining P. See `inst/examples/anodev_04e.R` for balanced and unbalanced Gaussian comparisons with native ANOVA. The notes and status counts are available in `attr(tab, "agri_anodev")`. All numerical checks remain pending.
+
+## Explicit factorial compact letters
+
+`agri_factorial_cld(model, c("fertilizer", "water", "cultivar"))` assigns lowercase, uppercase and Greek letters, in the supplied order. Each factor is compared within each combination of the other specified factors. To compare only water, use `focal = "water"`. No omnibus P value automatically triggers decomposition. The convention follows the sibling agriExpFlow alphabet order. The reference-grid means are displayed on the response scale by default, while two-sided pairwise tests use the backend reference-grid scale. Back-transformation does not create an additive response-scale contrast. Mixed model estimates are not certified as integrated over random effects; glmmTMB uses its conditional component. Confidence intervals for means are pointwise. Tukey, Holm, Bonferroni, Sidak, BH, BY and unadjusted tests are available within each family by default, without across-family error control unless global scope is explicitly requested. Shared letters are not evidence of equivalence; FDR does not control FWER. Entire affected families receive missing letters for empty or nonestimable cells. Globally inadmissible models are blocked. Inspect `attr(tab, "agri_cld_families")` and `attr(tab, "agri_cld_tests")` for the actual pairwise tests and failures. The existing `agri_cld(model, ~ treatment)` delegates to the same implementation. Ordinal and distributional engines remain blocked for letters. See `inst/examples/factorial_cld_05a.R` for count and grouped binomial examples. Local numerical validation is pending.
+
+## Hierarchical plots and global multiplicity
+
+For declared split-plot and split-split models, specify all treatment factors and select comparisons with `focal`. The original fitted covariance is used, not separate fits within plots. Cell metadata count distinct parent tuples for blocks and plots, rather than treating all observations as independent replicates. Choose `scope = "global", adjust = "holm"` to adjust all planned raw pairwise P values together. Bonferroni, BH and BY are also available; Tukey is restricted to separate pairwise families. Incomplete global families receive no adjusted P or letters. Raw P values remain available for audit only. BH requires suitable dependence assumptions; BY is valid under arbitrary dependence with valid marginal P values. These procedures do not repair inaccurate asymptotic GLMM P values with few blocks. See `inst/examples/factorial_cld_05b.R` for three-factor count and grouped-binomial examples. Anodev is separate and does not trigger the decomposition. Local validation pending.
+
+### Planned pairs and letter membership
+
+Use `attr(tab, "agri_cld_pair_ledger")` to inspect all planned pairs, including comparisons withheld for empty cells or unavailable inference. The separate `p.value.exploratory` column contains only unadjusted observed-cell comparisons from blocked families. It is for audit, not confirmatory inference. The full planned family is never silently reduced. Globally inadmissible models remain blocked. `attr(tab, "agri_cld_membership")` retains logical group membership by family ID. Multi-character symbols are separated by `|`; do not compare individual characters. Equal estimates are ordered by declared factor levels. The simulation supplement `inst/simulation/factorial_cld_05c.R` checks the actual three-factor API, with fixed blocks, count and grouped binomial responses, global Holm, BH and BY, under global and partial null hypotheses. It has not been executed in R.
+
+### Explicit decomposition in the workflow
+
+`agri_workflow()` accepts a named `factorial_args` list with explicit `factors`, plus optional `focal`, `adjust`, `scope`, `alpha`, `scale` and other supported reference-grid settings. The separate `anova_args` list can request type II LR or another supported Anodev. Neither a significant nor a missing omnibus P value triggers or suppresses the factorial request. `posthoc = FALSE` disables legacy single-treatment inference, not an explicit factorial request. Without `factorial_args`, no factorial letters are computed. Inspect `w$factorial$table`, `w$factorial$families`, `w$factorial$pair_ledger`, `w$factorial$membership` and `w$factorial$inference`. The status distinguishes computed, partial, blocked, failed and not_run. The Markdown report includes the requested Anodev and factorial tables, with exploratory P values clearly separated from adjusted tests. See `inst/examples/factorial_workflow_05d.R`. Numerical validation is pending.
+
+## Planned contrasts and nonorthogonality
+
+Specify the complete family before inspecting results. Named coefficient vectors are aligned to treatment levels. Holm is the default even for orthogonal coefficients; Bonferroni, BH, BY, Sidak and none are available. Coefficient orthogonality differs from uncorrelated estimates under the fitted covariance, and neither alone proves independent tests. Use Holm or Bonferroni for FWER without dependence assumptions on valid marginal P values; BH requires suitable dependence and BY allows arbitrary dependence. Sidak is independence-based. Pointwise confidence intervals are separate from adjusted decisions. Tukey applies to complete pairwise families and Dunnett to control comparisons, not arbitrary planned contrasts. An incomplete planned family withholds all adjusted P values. The initial interface supports one ungrouped treatment factor; see `inst/examples/planned_contrasts_06a.R`.
+
+Em português, os contrastes devem ser definidos antes da inspeção dos resultados. O produto escalar dos coeficientes caracteriza ortogonalidade algébrica, mas não garante independência dos testes. A matriz de correlação dos contrastes usa a covariância do modelo ajustado. Holm é o padrão; Bonferroni, BH, BY, Sidak e ausência de ajuste são opções explícitas. Os intervalos são pontuais e o teste permanece na escala do preditor de referência. A apresentação na escala da resposta pode representar razões. Nenhum contraste é escolhido por significância da Anodev. A calibração numérica permanece pendente no PC local.
+
+Documentation: [emmeans contrasts](https://rvlenth.github.io/emmeans/reference/contrast.html), [intervals and tests](https://rvlenth.github.io/emmeans/reference/summary.emmGrid.html), [R p.adjust](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/p.adjust.html).
+
+## Explicit simultaneous families
+
+`agri_simultaneous_contrasts()` uses the original fitted covariance for complete pairwise, named-control or planned families, with up to two conditioning factors. `scope = "family"` adjusts within strata, while `scope = "global"` pools the explicitly requested contrasts. Tukey and the Dunnett-type approximation `dunnettx` cannot pool distinct strata. The default for named-control contrasts is `mvt`, numerical multivariate t or normal integration with a private seed. Heterogeneous degrees of freedom within an mvt family are blocked. `intervals = "auto"` uses the matching simultaneous adjustment when available, otherwise pointwise intervals; Bonferroni or mvt intervals can also be requested separately. BH and BY are FDR adjustments for tests, not simultaneous confidence interval procedures. The table identifies both adjustments and the family size. No letters are generated from arbitrary contrasts, and no omnibus test automatically triggers comparisons. All requested experimental cells must be present. See `inst/examples/simultaneous_contrasts_06b.R`. Numerical validation is pending.
+
+Documentation: [emmeans confidence intervals and tests](https://rvlenth.github.io/emmeans/articles/confidence-intervals.html), [contrast families](https://rvlenth.github.io/emmeans/reference/emmc-functions.html), [summary](https://rvlenth.github.io/emmeans/reference/summary.emmGrid.html).
+
+## Explicit contrast workflow
+
+Pass `contrast_args = list(focal = "fertilizer", by = c("water", "cultivar"), method = "planned", coefficients = list(C1 = c(-1, 1, 0), C2 = c(-1, 0, 1)), adjust = "holm", scope = "global")` to `agri_workflow()`. Inspect `w$explicit_contrasts$table`, `w$explicit_contrasts$inference` and `w$explicit_contrasts$audit`. This scalar-engine request is independent of `posthoc`, `factorial_args` and `anova_args`. Separate requests are separate multiplicity families, even if they overlap. Use one global request when joint adjustment is intended. For supported VGAM category models, use the direct `agri_contrasts()` interface. No category letters are produced. Local tests and calibration remain pending.
+
+## Bootstrap of marginal means and letter stability
+
+For supported stats, lme4 and glmmTMB fits, `agri_means()` and `agri_contrasts()` repeat the original single-factor emmeans procedure in fixed-design parametric refits. Request `bootstrap = 2000L`, `bootstrap_seed = 904L` and `adjust = "none"` for pointwise percentile intervals. The displayed contrast can be a ratio or an odds ratio; no bootstrap P values or simultaneous intervals are returned. Additional grid options and arbitrary contrast families remain blocked.
+
+`agri_bootstrap_cld()` repeats a complete planned factorial comparison procedure. It reports descriptive frequencies of pairwise rejection and shared-letter membership, invariant to changes of literal letter symbols. The original fitted model is the generator, not a known-null model. Frequencies are not P values, equivalence tests, or evidence of FWER/FDR control. Failure bounds and Monte Carlo standard errors are reported separately. See the [emmeans documentation](https://rvlenth.github.io/emmeans/articles/comparisons.html). The local example is `inst/examples/bootstrap_stability_09d.R`. Wild cluster bootstrap remains disabled for generalized mixed models until a model-specific null-imposing and score-resampling method is justified and calibrated.
+
+## Estabilidade das letras e intervalos bootstrap
+
+Nos motores stats, lme4 e glmmTMB, a reamostragem paramétrica repete o mesmo estimando do emmeans, mantendo o delineamento fixo. Os intervalos percentis são pontuais, sem novos valores de P. A estabilidade das letras é medida pela frequência de compartilhamento entre pares, e não pela repetição literal de cada símbolo. O modelo ajustado gera as réplicas; as frequências não constituem testes de equivalência nem comprovam controle de FWER ou FDR. Os limites de frequência contabilizam falhas, sem representar intervalos de confiança. A validação numérica permanece pendente.
+
+
+## Candidate release guide
+
+`vignette("v20-integrated-guide", package = "agriGLMflow")`. Examples and results still require local R validation.

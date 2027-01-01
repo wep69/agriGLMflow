@@ -9,9 +9,8 @@ vignette: >
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
-# The code below is displayed rather than knitted, but R CMD check (R >= 4.6.1)
-# extracts and runs it in a clean process. Attaching the package here is what
-# makes that step pass and keeps the examples copy-pasteable.
+# Examples are displayed without knitting their results.
+# Local R validation is required before relying on the examples.
 library(agriGLMflow)
 ```
 
@@ -34,3 +33,44 @@ agri_plot(fit,type="means",specs="treatment")
 ```
 
 Reports record design, response type, family, engine, convergence, diagnostics and the audit trail. Markdown requires no external document converter; HTML, DOCX and PDF can be rendered with `rmarkdown` when available.
+
+## Explicit factorial displays
+
+The first factor defines the x axis, the second the columns (or wrapped panels), and the third the rows. The lower-case, upper-case and Greek symbols follow the supplied factor order. Estimates and pointwise intervals use the response scale; the tests use the reference-grid scale. Raw observations are descriptive and do not replace adjusted means. For grouped binomial responses the plotted observed value is successes divided by trials. Unsupported overlays are rejected rather than silently changing the estimand.
+
+```{r}
+p <- agri_plot_factorial(fit, factors = "treatment", adjust = "holm",
+                         style = "points", language = "en", seed = 123L)
+attr(p, "agri_graphics_table")
+# Explicit export, only when the destination is available.
+# agri_save_plot(p, "figure.pdf", width = 18, height = 16)
+# agri_save_plot(p, "figure.tiff", dpi = 600)
+```
+
+PDF and SVG are vector output. PNG and TIFF default to 600 DPI. Large facet grids and long letter strings may need larger dimensions and font inspection. Visual regression baselines are created and reviewed on the local PC; they are not pre-approved.
+
+## Recorded uncertainty and distribution graphics
+
+`agri_plot_forest()` takes a stored contrast result, uses zero for additive contrasts or one on a logarithmic axis for ratios, and retains all recorded strata and interval metadata. The test adjustment need not be the interval adjustment. VGAM probability graphics use category facets or point-estimate stacks; stacks never show separate marginal intervals or letters. Distributional graphics consume the recorded prediction grid: parameters use separate axes, and centiles are conditional response quantiles, not confidence limits for a mean. Joint coefficient draw intervals are displayed only when the prediction routine supplies them. Use `agri_plot_dharma()` with a stored diagnosis to avoid simulating again; nominal category diagnostics are not independent. See `inst/examples/07B-inferential-graphics.R` for local examples.
+
+## Integrated graphics and batch export
+
+Use `make_figures = TRUE` to assemble plots after inference, not to request additional hypotheses. `figure_args` sets the language, factorial style, observed overlay and jitter seed. The factorial plot uses the exact recorded response-scale table; a link-scale factorial request is not silently transformed. The legacy scalar mean panel in the workflow omits observed overlays rather than mixing scales. Stored diagnostic plots use existing residuals and predictions. A figure ledger distinguishes constructed objects from unavailable or failed requests. Construction does not certify rendering.
+
+```{r eval=FALSE}
+w <- agri_workflow(agri_insects, "insects", treatment = "treatment",
+                   family = "poisson", model_args = list(engine = "stats"),
+                   factorial_args = list(factors = "treatment", adjust = "holm"),
+                   make_figures = TRUE,
+                   figure_args = list(language = "en", style = "points"))
+w$figure_ledger
+# After creating a destination directory explicitly:
+# ledger <- agri_save_plots(w, "figures", formats = c("pdf", "png"))
+```
+
+The batch export requires unique portable names and an existing directory. A collision prevents writing before the batch starts; device errors are recorded independently. The returned manifest includes requested dimensions, raster DPI, file size and warnings. Review PDF, SVG, PNG and TIFF on the local PC. Use `testthat::snapshot_review()` for new or changed vdiffr baselines, without accepting them automatically. The direct distributional graphics remain available for explicitly constructed prediction grids.
+
+
+## Candidate release guide
+
+`vignette("v20-integrated-guide", package = "agriGLMflow")`. Examples and results still require local R validation.

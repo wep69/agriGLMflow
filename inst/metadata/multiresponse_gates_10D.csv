@@ -1,0 +1,8 @@
+gate,criterion,status
+G10D01,Prespecified plan validated before fitting and stored adjustment agrees with standalone computation,pending_local
+G10D02,Unverified row mappings excluded from combined inference and original fit retained,pending_local
+G10D03,Unavailable planned response blocks across-response family without deleting hypotheses,pending_local
+G10D04,Publication and Markdown report reuse stored results without model refits,pending_local
+G10D05,Installed serial and PSOCK runs agree on seeds and numerical results including blocked responses,pending_local
+G10D06,Full correlated response grid reports pointwise conservative failure and error-rate bounds,pending_local
+G10D07,Every optional engine row identity verified or remains excluded from combined inference,pending_protocol_extension

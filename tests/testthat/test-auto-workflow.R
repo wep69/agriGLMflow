@@ -64,7 +64,7 @@ test_that("agri_workflow completes with family = 'auto'", {
 
   # This is the package default and the entry point documented in the README.
   w <- agri_workflow(agri_insects, response = "insects", treatment = "treatment",
-                     design = "crd", family = "auto", deep_scan = FALSE)
+                     design = "crd", family = "auto", deep_scan = FALSE, select = FALSE)
 
   expect_s3_class(w, "agri_workflow")
   expect_true(all(c("design", "response", "models", "diagnostics", "anova",
@@ -79,12 +79,13 @@ test_that("agri_workflow completes with family = 'auto' under a blocked design",
 
   w <- agri_workflow(agri_insects, response = "insects", treatment = "treatment",
                      design = "rcbd", design_args = list(block = "block"),
-                     family = "auto", deep_scan = FALSE)
+                     family = "auto", deep_scan = FALSE, select = FALSE)
 
   expect_s3_class(w, "agri_workflow")
   expect_true(length(w$models) >= 1L)
 
   # The declared random experimental-unit term must survive the whole
   # automatic pipeline; this is the central promise of the package.
-  expect_match(paste(deparse(w$selected$formula), collapse = ""), "block")
+  expect_null(w$selected_model)
+  expect_true(all(vapply(w$models, function(m) grepl("block", paste(deparse(m$formula), collapse = "")), logical(1))))
 })

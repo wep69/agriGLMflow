@@ -1,5 +1,5 @@
 ---
-title: "agriGLMflow Tutorial: Complete Modeling Workflows for Agronomic Experiments"
+title: "agriGLMflow Tutorial and Complete Modeling Workflows for Agronomic Experiments"
 subtitle: "From Planning to Inference in English"
 author: "Walter E. Pereira and Magali H. P. Martinez"
 date: today
@@ -14,7 +14,7 @@ execute:
   echo: true
   warning: false
   message: false
-  eval: true
+  eval: false
 ---
 
 ```{r setup, include=FALSE}
@@ -33,6 +33,8 @@ if (requireNamespace("agriGLMflow", quietly = TRUE)) {
   devtools::load_all(system.file(package = "agriGLMflow"), quiet = TRUE)
 }
 ```
+
+**Historical material. Use candidate-tutorial-EN.qmd for the candidate.**
 
 ## Introduction {.unnumbered}
 

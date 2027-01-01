@@ -36,7 +36,7 @@ print.agri_model <- function(x, ...) {
   cat(" Engine:", x$engine, "\n")
   cat(" Family:", x$family, "\n")
   cat(" Formula:", paste(deparse(x$formula), collapse = " "), "\n")
-  cat(" Converged:", ifelse(isTRUE(x$convergence$ok), "yes", "no/uncertain"), "\n")
+  cat(" Numerical admissibility:", ifelse(.model_admissible(x), "screen passed", "blocked"), "\n")
   invisible(x)
 }
 
@@ -70,6 +70,13 @@ print.agri_diagnostics <- function(x, ...) {
 print.agri_posthoc <- function(x, ...) {
   cat("<agri_posthoc>\n")
   cat(" Method:", x$method, "\n")
+  if (!is.null(x$inference)) {
+    cat(" Estimand:", x$inference$estimand_component, "\n")
+    if (!is.null(x$inference$estimand)) cat(" ", x$inference$estimand$footnote, "\n", sep = "")
+    cat(" Adjustment:", x$inference$adjustment_reported, "\n")
+    if (!is.null(x$inference$tost)) cat(" ", x$inference$tost$note, "\n", sep = "")
+    if (length(x$inference$backend_annotations)) cat(paste(x$inference$backend_annotations, collapse = "\n"), "\n")
+  }
   if (!is.null(x$table)) print(x$table, row.names = FALSE)
   invisible(x)
 }
@@ -96,6 +103,8 @@ print.agri_workflow <- function(x, ...) {
   if (!is.null(x$selected_model)) {
     cat(" Selected model:", x$selected_model$family, "via", x$selected_model$engine, "\n")
   }
+  if (!is.null(x$explicit_contrasts)) cat(" Explicit contrasts:", x$explicit_contrasts$status, "\n")
+  if (!is.null(x$factorial)) cat(" Explicit factorial comparisons:", x$factorial$status, "\n")
   invisible(x)
 }
 

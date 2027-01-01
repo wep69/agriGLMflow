@@ -1,0 +1,8 @@
+gate,requirement,validation,status
+CLD10,Preserve fitted mixed covariance and declared hierarchy,Native emmeans comparison and row identifiers,pending_local
+CLD11,Distinct nested parent tuples,Deterministic unit count test,pending_local
+CLD12,Joint adjustment of complete planned pairs,Direct stats p.adjust comparison for four methods,pending_local
+CLD13,No adjusted inference for incomplete global families,Empty cell test,pending_local
+CLD14,Count and grouped binomial with three factors,Split-split glmmTMB test,pending_local
+CLD15,Random complete blocks,Direct lme4 emmeans comparison,pending_local
+CLD16,Calibration with few blocks,Monte Carlo validation required,pending_local

@@ -1,0 +1,10 @@
+gate,criterion,status
+G08C01,Excel archive opens and numeric cells round trip within Excel precision,pending_local
+G08C02,Formatted small P values separate from raw numeric P values,pending_local
+G08C03,Greek letters and row identifiers retained,pending_local
+G08C04,Formula-like text never becomes an active formula,pending_local
+G08C05,Workbook sheet names and availability ledger retained,pending_local
+G08C06,LaTeX special characters escaped and UTF-8 source compilable,pending_local
+G08C07,Local Unicode font and wide longtable layout inspected,pending_local
+G08C08,No overwrite by default and partial failures recorded,pending_local
+G08C09,Optional openxlsx dependency reports absence clearly,pending_local

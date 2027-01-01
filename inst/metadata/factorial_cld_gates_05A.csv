@@ -1,0 +1,10 @@
+gate,requirement,validation,status
+CLD01,All declared levels retained,Three-factor count grid and empty cell tests,pending_local
+CLD02,One pairwise family per focal factor and other factor combination,Direct emmeans comparison,pending_local
+CLD03,Lower upper and Greek alphabets in requested order,Three-factor test,pending_local
+CLD04,Complete finite pairwise tests with confirmed adjustment,Three-level Tukey and logical matrix tests,pending_local
+CLD05,No letters for incomplete families,Additive empty cell test,pending_local
+CLD06,Response scale presentation and link inference,Grouped binomial test,pending_local
+CLD07,No automatic P-based decomposition,Explicit focal and audit inspection,pending_local
+CLD08,Preserve experimental structure,Mixed-model and fixed-block tests in next subphase,pending_local
+CLD09,Type I error FWER and FDR,Monte Carlo scenarios in later phases,pending_local

@@ -1,0 +1,118 @@
+.anodev04c_data <- function() {
+  set.seed(4304)
+  d <- expand.grid(a = factor(letters[1:3]), b = factor(1:2), block = factor(1:8), rep = 1:8)
+  mu <- exp(1 + .15 * as.integer(d$a) + .03 * as.integer(d$block))
+  shape <- ifelse(d$b == 1, 8, 3)
+  d$y <- rgamma(nrow(d), shape = shape, scale = mu / shape)
+  d$p <- rbeta(nrow(d), 3 + as.integer(d$a), 5)
+  latent <- .3 * as.integer(d$a) + .2 * as.integer(d$b) + rlogis(nrow(d))
+  d$ord <- cut(latent, c(-Inf, -.5, 1, Inf), labels = c("low", "medium", "high"), ordered_result = TRUE)
+  d$cat <- factor(d$ord, ordered = FALSE)
+  d
+}
+
+test_that("GAMLSS parameter LR retains the other predictor and fixed blocks", {
+  skip_if_not_installed("gamlss"); skip_if_not_installed("gamlss.dist")
+  d <- .anodev04c_data()
+  des <- agri_design(d, design = "rcbd", treatment = "a", block = "block", block_effect = "fixed")
+  m <- agri_gamlss(design = des, formula = y ~ block + a, family = "gamlss_GA", sigma = ~b)
+  t <- agri_anova(m, type = "II", component = "sigma")
+  r <- gamlss::gamlss(y ~ block + a, sigma.formula = ~1, data = d, family = gamlss.dist::GA(), control = gamlss::gamlss.control(trace = FALSE))
+  expect_identical(t$status[t$source == "b"], "computed")
+  expect_equal(t$statistic[t$source == "b"], 2 * as.numeric(logLik(m$engine_fit)-logLik(r)), tolerance = 1e-5)
+  a <- agri_anova(m, type = "I", component = "mu")
+  expect_identical(a$status[a$source == "block"], "retained")
+  expect_true(is.na(a$p.value[a$source == "block"]))
+  expect_true(all(is.na(a$percent_deviance)))
+  w <- agri_anova(m, type = "III", component = "sigma")
+  expect_identical(w$status[w$source == "b"], "computed")
+  native <- vcov(m$engine_fit, type = "all")
+  j <- length(native$coef)
+  expect_equal(w$statistic[w$source == "b"], as.numeric(native$coef[j]^2 / native$vcov[j,j]), tolerance = 1e-6)
+})
+
+test_that("gamlss2 LR uses native likelihood with unchanged sigma predictor", {
+  skip_if_not_installed("gamlss2"); skip_if_not_installed("gamlss.dist")
+  d <- .anodev04c_data()
+  m <- agri_gamlss(data = d, formula = y ~ a + block, family = "gamlss_GA", sigma = ~b, engine = "gamlss2")
+  t <- agri_anova(m, type = "II", component = "mu")
+  r <- gamlss2::gamlss2(y ~ block | b, data = d, family = gamlss.dist::GA(), control = gamlss2::gamlss2_control(trace = FALSE))
+  expect_identical(t$status[t$source == "a"], "computed")
+  expect_equal(t$statistic[t$source == "a"], 2 * as.numeric(logLik(m$engine_fit)-logLik(r)), tolerance = 1e-5)
+  w <- agri_anova(m, type = "III", component = "sigma")
+  expect_identical(w$status[w$source == "b"], "computed")
+  expect_equal(w$df[w$source == "b"], 1)
+  expect_true(is.finite(w$p.value[w$source == "b"]))
+  bad <- agri_anova(m, type = "I", component = "tau")
+  expect_true(all(bad$status == "blocked" & is.na(bad$p.value)))
+})
+
+test_that("VGAM categorical LR matches native multinomial and proportional odds", {
+  skip_if_not_installed("VGAM")
+  d <- .anodev04c_data()
+  m <- agri_multinomial(d, cat ~ a+b)
+  t <- agri_anova(m, type = "II", component = "category")
+  r <- VGAM::vglm(cat ~ b, VGAM::multinomial(parallel = FALSE), data = d)
+  expect_identical(t$status[t$source == "a"], "computed")
+  expect_equal(t$statistic[t$source == "a"], 2 * as.numeric(logLik(m$engine_fit)-logLik(r)), tolerance = 1e-5)
+  expect_equal(t$df[t$source == "a"], 4)
+  w <- agri_anova(m, type = "III", component = "category")
+  expect_identical(w$status[w$source == "a"], "computed")
+  expect_equal(w$df[w$source == "a"], 4)
+  m <- agri_model(d, formula = ord ~ a+b, family = "vgam_cumulative", engine = "VGAM", family_args = list(parallel = TRUE))
+  t <- agri_anova(m, type = "II")
+  r <- VGAM::vglm(ord ~ b, VGAM::cumulative(parallel = TRUE), data = d)
+  expect_identical(t$status[t$source == "a"], "computed")
+  expect_equal(t$statistic[t$source == "a"], 2 * as.numeric(logLik(m$engine_fit)-logLik(r)), tolerance = 1e-5)
+  expect_equal(t$df[t$source == "a"], 2)
+})
+
+test_that("ordinal CLM LR and Wald preserve thresholds", {
+  skip_if_not_installed("ordinal")
+  d <- .anodev04c_data()
+  m <- agri_model(d, formula = ord ~ a+b, family = "ordinal_clm", engine = "ordinal")
+  t <- agri_anova(m, type = "II")
+  r <- ordinal::clm(ord ~ b, data = d)
+  expect_identical(t$status[t$source == "a"], "computed")
+  expect_equal(t$statistic[t$source == "a"], 2 * as.numeric(logLik(m$engine_fit)-logLik(r)), tolerance = 1e-5)
+  w <- agri_anova(m, type = "III")
+  b <- m$engine_fit$beta[grep("^a", names(m$engine_fit$beta))]
+  V <- vcov(m$engine_fit)[names(b),names(b),drop=FALSE]
+  expect_identical(w$status[w$source == "a"], "computed")
+  expect_equal(w$statistic[w$source == "a"], as.numeric(crossprod(b, solve(V,b))))
+})
+
+test_that("ordinary beta regression LR and Wald agree with native model", {
+  skip_if_not_installed("betareg")
+  d <- .anodev04c_data()
+  m <- agri_model(d, formula = p ~ a+b, family = "beta", engine = "betareg")
+  t <- agri_anova(m, type = "II")
+  r <- betareg::betareg(p ~ b, data = d)
+  expect_identical(t$status[t$source == "a"], "computed")
+  expect_equal(t$statistic[t$source == "a"], 2 * as.numeric(logLik(m$engine_fit)-logLik(r)), tolerance = 1e-5)
+  w <- agri_anova(m, type = "III")
+  b <- coef(m$engine_fit, model = "mean"); b <- b[grep("^a", names(b))]
+  V <- vcov(m$engine_fit, model = "mean")[names(b),names(b),drop=FALSE]
+  expect_identical(w$status[w$source == "a"], "computed")
+  expect_equal(w$statistic[w$source == "a"], as.numeric(crossprod(b,solve(V,b))))
+})
+
+test_that("unavailable distributional hypotheses return no P values", {
+  d <- .anodev04c_data()
+  m <- agri_model(d, formula = y ~ a, family = "Gamma")
+  m$engine <- "gamlss"; m$family <- "gamlss_BEINF"
+  t <- agri_anova(m, type = "II", component = "nu")
+  expect_true(all(t$status == "blocked" & is.na(t$p.value)))
+  expect_match(t$reason[1], "regularity")
+  m$engine <- "ordinal"; m$formula <- ord ~ a + (1|block)
+  t <- agri_anova(m, type = "II")
+  expect_true(all(is.na(t$p.value)))
+  expect_true(any(t$scope == "random"))
+})
+
+test_that("nested-space validation distinguishes rank and hypotheses", {
+  X <- cbind(1, 1:6, (1:6)^2)
+  expect_true(.anodev_dist_nested(X[,1:2], X))
+  expect_false(.anodev_dist_nested(cbind(1, (1:6)^3), X))
+  expect_false(.anodev_dist_nested(cbind(rep(1, 6), rep(1, 6)), X))
+})

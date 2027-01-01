@@ -98,9 +98,35 @@ components:
 described above.
 }
 \examples{
-\dontrun{
-data(agri_insects)
+# Scenario 1: randomized complete block design (insect counts)
+library(agriGLMflow)
+set.seed(101)
 d <- agri_design(agri_insects, "rcbd", treatment = "treatment", block = "block")
+agri_validate_design(d)
 agri_design_formula(d, "insects")
+agri_design_info(d)$random_terms
+
+# Scenario 2: split-plot design (whole-plot and subplot strata)
+library(agriGLMflow)
+set.seed(102)
+d <- agri_design(agri_splitplot, "split_plot", block = "block",
+                 whole_plot_factor = "irrigation", subplot_factor = "nitrogen",
+                 whole_plot_id = "whole_plot_id")
+agri_validate_design(d)
+agri_design_formula(d, "tillers")
+agri_design_info(d)$experimental_units
+
+# Scenario 3: multi-environment trial (genotype by environment)
+library(agriGLMflow)
+set.seed(103)
+d <- agri_design(agri_multienv, "multi_environment", genotype = "genotype",
+                 environment = "environment", block = "block")
+agri_validate_design(d, strict = FALSE)
+agri_design_formula(d, "fruit_count")
+agri_design_info(d)$fixed_terms
 }
+\references{
+Madden, L. V., Ojiambo, P. S. (2024). The value of generalized linear mixed models for data analysis in the plant sciences. \emph{Frontiers in Horticulture}, 3, 1423462. \doi{10.3389/fhort.2024.1423462}
+
+Shimizu, G. D., Marubayashi, R. Y. P., Goncalves, L. S. A. (2025). AgroR: An R package and a Shiny interface for agricultural experiment analysis. \emph{Acta Scientiarum. Agronomy}, 47, e73889. \doi{10.4025/actasciagron.v47i1.73889}
 }

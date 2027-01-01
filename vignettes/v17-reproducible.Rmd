@@ -9,9 +9,8 @@ vignette: >
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
-# The code below is displayed rather than knitted, but R CMD check (R >= 4.6.1)
-# extracts and runs it in a clean process. Attaching the package here is what
-# makes that step pass and keeps the examples copy-pasteable.
+# Examples are displayed without knitting their results.
+# Local R validation is required before relying on the examples.
 library(agriGLMflow)
 ```
 
@@ -30,3 +29,84 @@ agri_audit(w)
 ```
 
 The explicit workflow is preferred for confirmatory analyses because each step can be inspected, modified and saved. The one-call workflow is useful for teaching and screening, but it produces the same design, response and audit classes.
+
+## Publication table views
+
+`agri_publication_tables()` formats recorded results without refitting or rerunning tests. Each entry has an unchanged `data` table, a character `display` table, separate header labels, notes and original metadata. The availability ledger retains missing outputs. Test adjustments do not necessarily match confidence interval adjustments. Native ANOVA row names are preserved. Backend messages are not automatically translated.
+
+```{r}
+tables <- agri_publication_tables(w, language = "en")
+tables$ledger
+```
+
+Use `data` for numerical export and `display` for publication layout. Do not perform calculations on formatted strings. The Word and HTML adapters export recorded views, without refitting or rerunning tests.
+
+## Editable Word and HTML tables
+
+`agri_export_tables()` writes one combined document or separate documents. Word uses optional `flextable` and `officer`; HTML is self-contained. Non-default row identifiers, statistical notes and the availability ledger are retained. Existing files are blocked unless replacement is explicitly requested. The returned manifest records warnings and failures. Inspect wide tables and Greek characters in Word before submission.
+
+```{r eval=FALSE}
+manifest <- agri_export_tables(tables, "tables.html", format = "html")
+# Word requires flextable and officer.
+# agri_export_tables(tables, "tables.docx", format = "docx")
+manifest
+```
+
+
+## Excel and LaTeX publication exports
+
+Use `format = "xlsx"` for separate raw numeric and formatted text worksheets. The `notes` worksheet maps table identifiers to their actual sheet names and retains the recorded notes. Excel has approximately 15 significant digits of numeric precision; missing numeric cells remain blank and nonfinite values are represented as text. Special classes are represented as text. Formula-like strings remain literal text. Use the original R object for full precision and metadata. `openxlsx` is optional and required only for XLSX.
+
+Use `format = "tex"` for standalone UTF-8 LaTeX source with `booktabs` and `longtable`. Compile with LuaLaTeX or XeLaTeX and verify glyphs and table widths locally. No new tests or estimates are computed. The same availability ledger and overwrite protection apply.
+
+```{r eval=FALSE}
+# agri_export_tables(tables, "tables.xlsx", format = "xlsx")
+# agri_export_tables(tables, "tables.tex", format = "tex")
+```
+
+## Common publication snapshot
+
+Use `publication_args = list(language = "en")` in `agri_workflow()` to prepare a publication snapshot after inference. It does not write files. The optional `publication` field holds status, reason and the snapshot in `tables`. An individual formatting failure appears in the ledger and does not discard the other tables. The original results remain in the workflow.
+
+```{r eval=FALSE}
+# w was constructed with publication_args = list(language = "en")
+# agri_export_table_batch(w$publication$tables, tempdir(),
+#   formats = c("docx", "html", "xlsx", "tex"), stem = "experiment")
+```
+
+Each format has its own manifest row. Missing optional dependencies do not prevent the other formats from being attempted. Inspect all four formats locally before publication. For multiple responses, use a separate directory or stem for each response; the multiple-response workflow introduced below retains independent results.
+
+## Independent bootstrap jobs
+
+Use the optional `bootstrap_args` named list in `agri_workflow()`. Each job has an operation, explicit arguments and, for raw resampling or distribution jobs, optional `interval_args`. Supported operations are `resample`, `distribution`, `means`, `contrasts` and `cld`. Jobs do not replace analytic tables or change the fitted model. Failure of one job is recorded and does not stop subsequent jobs. The job and replicate ledgers enter the publication snapshot. Pointwise intervals are not simultaneous, and letter sharing frequencies are descriptive.
+
+```{r eval=FALSE}
+# bootstrap_args = list(coef = list(operation = "resample",
+#   args = list(R = 2000L, type = "parametric", statistic = "coef"),
+#   interval_args = list(method = "percentile")))
+```
+
+`agri_plot_bootstrap()` and `agri_plot_cld_stability()` display stored results without refitting. Select at most twelve targets or families per plot. No visual approval or calibration is implied.
+
+## Independent multiple-response workflows
+
+Use `agri_multiresponse()` with one common design and response-specific options. A binomial denominator is declared only for the corresponding response. Missing response rows block that response, not the remaining jobs. Missing common design rows block the batch. The ledger, screening tables and audit preserve the planned response order. The batch itself does not adjust across responses or fit a joint multivariate model. Call `agri_adjust_responses()` separately with a prespecified named hypothesis list for Holm, Bonferroni, BH or BY adjustment. It uses raw explicit omnibus or contrast probabilities, keeps unavailable tests in the planned family, and leaves existing within-response inference unchanged. BH requires suitable dependence; BY allows arbitrary dependence with valid marginal tests. Parallel workers require the same installed package version; nested bootstrap workers are blocked. See `inst/examples/multiresponse_10a.R` in the source.
+
+```{r eval=FALSE}
+# b <- agri_multiresponse(d, c("count", "successes"), treatment = "trt",
+#   response_args = list(count = list(family = "poisson"),
+#     successes = list(family = "binomial", denominator = "total")))
+# b$ledger
+# agri_audit(b)
+```
+
+### Consolidated multiple-response outputs
+
+Use `agri_multiresponse_tables(w, adjustment = a)` after a separately planned adjustment `a`. The response index maps portable IDs to original response names. Scalar cell estimates and letters are aligned by factor tuples, not row order. They retain response-specific scales and original comparison families; letters cannot be compared across responses. Incompatible or unavailable cells remain identified. The across-response test table does not change confidence intervals or letters. Use `agri_export_table_batch()` for combined output and `agri_export_responses()` for individual Excel workbooks. `agri_plot_multiresponse()` produces a planned-hypothesis decision map or separate forest plots. See the local example `inst/examples/multiresponse_10c.R` in the source. Local checks remain pending.
+
+Use `adjustment_args = list(hypotheses = h, adjust = "BY")` to prespecify an across-response family before fitting. The stored `w$adjustment` is reused in tables and maps. Without an explicit plan no automatic adjustment is made. Fits without verified engine row identity remain available for individual review but are excluded from consolidated inference. The installed `simulation/multiresponse_validation_10d.R` script provides serial and PSOCK comparison and multiplicity calibration in smoke and full modes. Execution alone is not release certification.
+
+
+## Candidate release guide
+
+`vignette("v20-integrated-guide", package = "agriGLMflow")`. Examples and results still require local R validation.

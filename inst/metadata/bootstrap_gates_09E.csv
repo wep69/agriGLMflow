@@ -1,0 +1,10 @@
+gate,criterion,status
+G09E01,Workflow bootstrap is explicit and independent of omnibus P,pending_local
+G09E02,Failed jobs leave other jobs and original inference intact,pending_local
+G09E03,Batch boundary preserves original replicate seeds and identities,pending_local
+G09E04,Serial and PSOCK results agree across a batch boundary,pending_local
+G09E05,Publication output retains replicate and functional failure ledgers,pending_local
+G09E06,Stored graphics preserve unavailable probabilities and original targets,pending_local
+G09E07,Local simulation manifest distinguishes execution from scientific acceptance,pending_local
+G09E08,BCa and mixed-model coverage require dedicated calibration before release,pending_protocol_extension
+G09E09,Memory and runtime measured on Windows 11 for representative large requests,pending_local

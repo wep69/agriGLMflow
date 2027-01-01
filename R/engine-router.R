@@ -4,25 +4,42 @@
 # undefined-column error and nothing in the interface announced the difference.
 .engine_features <- c(
   stats = "base GLM", glmmTMB = "advanced GLMM", lme4 = "reference GLMM",
-  GLMMadaptive = "adaptive-quadrature GLMM", gamlss = "distributional regression",
+  GLMMadaptive = "adaptive-quadrature GLMM", gamlss = "distributional regression", gamlss2 = "experimental fixed-effects distributional regression",
   VGAM = "vector, multinomial, ordinal and compositional models",
   ordinal = "ordinal mixed models", betareg = "beta regression",
-  brglm2 = "bias-reduced GLM", mgcv = "smooth regression", brms = "Bayesian extension"
+  brglm2 = "bias-reduced GLM", mgcv = "smooth regression",
+  brms = "Bayesian GLMM (explicit opt-in, declared priors)",
+  mclogit = "frontier: conditional/multinomial logit (opt-in, not implemented)",
+  coxme = "frontier: Cox mixed effects (opt-in, not implemented)",
+  drcte = "frontier: time-to-event germination (opt-in, not implemented)",
+  gllvm = "frontier: latent-variable multivariate (opt-in, not implemented)"
 )
 
 #' List modelling engines and their current availability
+#'
+#' Adapter capability columns describe implemented scope, not numerical validation.
+#' An installed backend with no implemented adapter is not eligible for fitting.
 #' @export
 agri_engines <- function() {
   pkgs <- c(stats = "stats", glmmTMB = "glmmTMB", lme4 = "lme4",
-            GLMMadaptive = "GLMMadaptive", gamlss = "gamlss", VGAM = "VGAM",
+            GLMMadaptive = "GLMMadaptive", gamlss = "gamlss", gamlss2 = "gamlss2", VGAM = "VGAM",
             ordinal = "ordinal", betareg = "betareg", brglm2 = "brglm2",
-            mgcv = "mgcv", brms = "brms")
+            mgcv = "mgcv", brms = "brms", mclogit = "mclogit", coxme = "coxme",
+            drcte = "drcte", gllvm = "gllvm")
+  caps <- .engine_capabilities(names(pkgs))
   data.frame(
     engine = names(pkgs),
     package = unname(pkgs),
     available = vapply(pkgs, requireNamespace, logical(1), quietly = TRUE),
     version = vapply(pkgs, .package_version_safe, character(1)),
     feature = unname(.engine_features[names(pkgs)]),
+    adapter_status = caps$adapter_status,
+    fixed_effects = caps$fixed_effects,
+    random_effects = caps$random_effects,
+    distributional = caps$distributional,
+    category_output = caps$category_output,
+    structured_covariance = caps$structured_covariance,
+    .distribution_adapter_scope(names(pkgs)),
     stringsAsFactors = FALSE
   )
 }
@@ -40,6 +57,7 @@ agri_dependencies <- function() {
   has_random <- .design_has_random(design) || (!is.null(formula) && .check_random_syntax(formula))
 
   if (!identical(requested, "auto")) {
+    .require_engine_adapter(requested)
     if (requested == "VGAM" && has_random) {
       .agri_abort(paste0(
         "VGAM backend rejected: the declared experimental design requires random experimental-unit effects, ",
@@ -47,7 +65,7 @@ agri_dependencies <- function() {
         "declare blocking effects as fixed when scientifically justified."
       ))
     }
-    if (has_random && requested %in% c("stats", "gamlss", "betareg", "brglm2")) {
+    if (has_random && requested %in% c("stats", "gamlss", "gamlss2", "betareg", "brglm2")) {
       .agri_abort(sprintf(
         "Engine '%s' cannot preserve the random structure required by the declared design.", requested
       ))
@@ -56,6 +74,7 @@ agri_dependencies <- function() {
   }
 
   engine <- info$engine[1L]
+  .require_engine_adapter(engine)
   if (has_random && !isTRUE(info$random_effects[1L])) {
     compatible <- .family_registry()
     compatible <- compatible[compatible$random_effects & compatible$response_type == info$response_type[1L], , drop = FALSE]
@@ -67,7 +86,7 @@ agri_dependencies <- function() {
   }
   if (has_random && engine == "stats") {
     if (requireNamespace("glmmTMB", quietly = TRUE)) return("glmmTMB")
-    if (requireNamespace("lme4", quietly = TRUE) && info$id[1L] %in% c("gaussian", "poisson", "binomial", "Gamma", "inverse.gaussian", "nbinom2")) return("lme4")
+    if (requireNamespace("lme4", quietly = TRUE) && info$id[1L] %in% c("gaussian", "poisson", "binomial", "Gamma", "nbinom2")) return("lme4")
     if (requireNamespace("GLMMadaptive", quietly = TRUE) && info$id[1L] %in%
         c("poisson", "binomial", "Gamma", "nbinom2", "beta", "betabinomial",
           "zip", "zinb2", "hurdle_poisson", "hurdle_nbinom2")) return("GLMMadaptive")

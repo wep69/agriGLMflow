@@ -1,0 +1,8 @@
+gate,criterion,status
+G10B01,All four adjustments agree with stats p.adjust on original raw probabilities,pending_local
+G10B02,Unavailable hypotheses retain planned family size and no fabricated P values,pending_local
+G10B03,Within-response tables and letters are unchanged,pending_local
+G10B04,Selectors identify unique explicit hypotheses and duplicate requests are blocked,pending_local
+G10B05,Explicit contrast raw P is used instead of the adjusted P,pending_local
+G10B06,Correlated count and binomial responses calibrated under global and partial nulls,pending_local
+G10B07,Monte Carlo failure bounds and FDR uncertainty reviewed with declared tolerance,pending_local

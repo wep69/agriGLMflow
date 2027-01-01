@@ -1,0 +1,9 @@
+gate,criterion,status
+G10C01,Wide cell estimates and letters match original keyed rows including reordered rows,pending_local
+G10C02,Inadmissible responses and incomplete families are not reported as non-rejection,pending_local
+G10C03,Across-response adjustment association and original raw P values preserved,pending_local
+G10C04,Combined Anodev retains original tests and response identifiers,pending_local
+G10C05,Separate response workbooks retain numeric values and notes with overwrite protection,pending_local
+G10C06,Combined four-format export and Unicode layout reviewed locally,pending_local
+G10C07,Forest axes and significance map distinguish estimands and missing decisions,pending_local
+G10C08,Three-factor count and grouped proportion example runs locally,pending_local

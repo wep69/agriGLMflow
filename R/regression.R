@@ -204,12 +204,13 @@ agri_regression <- function(data, response, x,
     }
     if (!is.null(design)) {
       # Preserve the random structure while replacing the design fixed component by the quantitative regression.
-      form <- .as_formula(response, paste(deparse(form[[3L]]), collapse = ""), design$random_terms)
+      form <- .as_formula(.bt(response), .join_terms(c(paste(deparse(form[[3L]]), collapse = ""), vapply(.fixed_block_terms(design), .bt, character(1)))), design$random_terms)
       fit <- agri_model(data = data, response = response, design = design, formula = form,
                         family = family, engine = engine, ...)
       targets <- if (family == "gaussian") .regression_targets(fit$engine_fit, model, data, x, by = by) else NULL
       out <- list(model = model, engine = fit$engine, fit = fit$engine_fit,
                   agri_model = fit, data = data, response = response, x = x,
+                  by = by, design = design,
                   targets = targets, family = family,
                   note = .regression_targets_note(model, targets, family),
                   convergence = fit$convergence, warnings = fit$warnings)
@@ -231,7 +232,8 @@ agri_regression <- function(data, response, x,
     }
     tg <- .regression_targets(fit, model, data, x, by = by)
     out <- list(model = model, engine = eng, fit = fit, data = data,
-                response = response, x = x,
+                agri_model = am, response = response, x = x,
+                by = by, design = design,
                 targets = tg, family = family,
                 note = .regression_targets_note(model, tg, family),
                 convergence = .regression_convergence(eng, fit, fw$warnings, am),
@@ -253,7 +255,8 @@ agri_regression <- function(data, response, x,
     fam <- if (family == "gaussian") stats::gaussian() else .make_stats_family(family)
     fit <- mgcv::gam(form, data = data, family = fam, method = "REML", ...)
     out <- list(model = model, engine = "mgcv", fit = fit, data = data,
-                response = response, x = x, targets = NULL, family = family)
+                response = response, x = x, by = by, design = design,
+                targets = NULL, family = family)
     class(out) <- "agri_regression"
     return(out)
   }
@@ -265,7 +268,8 @@ agri_regression <- function(data, response, x,
     am <- agri_model(data = data, response = response, formula = form,
                      family = family, engine = "VGAM", additive = TRUE, ...)
     out <- list(model = model, engine = "VGAM", fit = am$engine_fit, agri_model = am,
-                data = data, response = response, x = x, targets = NULL, family = family)
+                data = data, response = response, x = x, by = by, design = design,
+                targets = NULL, family = family)
     class(out) <- "agri_regression"
     return(out)
   }
@@ -291,7 +295,7 @@ agri_regression <- function(data, response, x,
       model, conv$message %||% "reason unavailable"))
   }
   out <- list(model = model, engine = eng, fit = fit, data = data,
-              response = response, x = x,
+              response = response, x = x, by = by, design = design,
               targets = .regression_targets(fit, model, data, x, by = by), family = family,
               note = NULL,
               convergence = conv, warnings = fw$warnings)
@@ -371,9 +375,10 @@ agri_compare_curves <- function(data, response, x, group,
     f_level <- stats::as.formula(sprintf("%s ~ (%s) + %s", .bt(response), rhs, .bt(group)))
     f_full <- stats::as.formula(sprintf("%s ~ (%s) * %s", .bt(response), rhs, .bt(group)))
     if (!is.null(design)) {
-      f_common <- .as_formula(response, rhs, design$random_terms)
-      f_level <- .as_formula(response, paste0("(", rhs, ") + ", .bt(group)), design$random_terms)
-      f_full <- .as_formula(response, paste0("(", rhs, ") * ", .bt(group)), design$random_terms)
+      blocks <- vapply(.fixed_block_terms(design), .bt, character(1))
+      f_common <- .as_formula(.bt(response), .join_terms(c(rhs, blocks)), design$random_terms)
+      f_level <- .as_formula(.bt(response), .join_terms(c(paste0("(", rhs, ") + ", .bt(group)), blocks)), design$random_terms)
+      f_full <- .as_formula(.bt(response), .join_terms(c(paste0("(", rhs, ") * ", .bt(group)), blocks)), design$random_terms)
     }
     fit_one <- function(f) {
       if (is.null(design) && identical(family, "gaussian")) return(stats::lm(f, data = data))

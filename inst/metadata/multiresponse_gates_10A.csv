@@ -1,0 +1,9 @@
+gate,criterion,status
+G10A01,Count and grouped binomial coefficients agree with native stats glm,pending_local
+G10A02,Common design rows and terms preserved in every fitted response,pending_local
+G10A03,Missing and incompatible responses retain planned ledger rows,pending_local
+G10A04,Explicit selection and support-only screening preserve separate statuses,pending_local
+G10A05,Serial and PSOCK results agree with fixed seed and order,pending_local
+G10A06,Random and hierarchical designs preserve units and engine counts,pending_local
+G10A07,Every optional engine row count and mapping verified,pending_protocol_extension
+G10A08,Across-response multiplicity is separate from within-response inference,pending_local

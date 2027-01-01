@@ -1,5 +1,5 @@
 ---
-title: "Count data: Poisson, dispersion and zeros"
+title: "Count data and Poisson, dispersion and zeros"
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Count data}
@@ -9,9 +9,8 @@ vignette: >
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
-# The code below is displayed rather than knitted, but R CMD check (R >= 4.6.1)
-# extracts and runs it in a clean process. Attaching the package here is what
-# makes that step pass and keeps the examples copy-pasteable.
+# Examples are displayed without knitting their results.
+# Local R validation is required before relying on the examples.
 library(agriGLMflow)
 ```
 
@@ -38,3 +37,12 @@ VGAM adds fixed-effects GP-1, GP-2, positive Poisson and zero-altered models. Th
 ## Hurdle models
 
 For mixed models, `hurdle_poisson`, `hurdle_nbinom1`, and `hurdle_nbinom2` are represented through a zero process plus a zero-truncated conditional distribution in `glmmTMB`. They are not treated as synonyms for zero-inflated models.
+
+## Explicit analysis of deviance
+
+Use `agri_anova(model, type = "I", test = "LR")` for a sequential Poisson GLM. Type II respects marginality; type III for factorial interactions requires explicit centered coding. Declared fixed blocks remain in every hypothesis. F uses estimated Pearson dispersion for quasi families. The explicit table records unavailable tests rather than changing engines. See `system.file("examples/anodev_04a.R", package = "agriGLMflow")` for count and grouped-binomial examples. The implementation awaits local numerical validation.
+
+
+## Candidate release guide
+
+`vignette("v20-integrated-guide", package = "agriGLMflow")`. Examples and results still require local R validation.

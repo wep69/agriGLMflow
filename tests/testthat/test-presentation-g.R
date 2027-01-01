@@ -1,0 +1,97 @@
+test_that("colour safeguards: palettes, single colour, no recycling", {
+  expect_identical(agri_palette(8), c("#0072B2", "#D55E00", "#009E73", "#CC79A7",
+                                       "#E69F00", "#56B4E9", "#000000", "#F0E442"))
+  expect_error(agri_palette(9), "facets")
+  expect_identical(agri_palette(1, colour = "blue"), "#0072B2")
+  expect_identical(agri_palette(1, colour = "#123456"), "#123456")
+  expect_error(agri_palette(3, colour = "red"), "single colour")
+  expect_error(agri_palette(4, palette = c("#111111", "#222222")), "never recycled")
+  expect_length(agri_palette(4, palette = c("#111111", "#222222", "#333333", "#444444")), 4)
+  expect_length(agri_palette(5, palette = "viridis", type = "sequential"), 5)
+  expect_length(agri_palette(5, palette = "blues", type = "sequential"), 5)
+  expect_error(agri_palette(5, palette = c("#000000", "#FFFFFF", "#000000", "#FFFFFF", "#000000"),
+                            type = "sequential"), "monotonic luminance")
+  expect_length(agri_palette(9, palette = "blue_white_vermillion", type = "diverging"), 9)
+  expect_error(agri_palette(5, palette = "okabe_ito", type = "diverging"), "not diverging")
+  expect_error(agri_palette(4, palette = "rdbu", type = "diverging"), "near-white")
+  expect_error(agri_palette(2, palette = "nope"), "palette must be one of")
+})
+
+test_that("journal tables merge Estimate [CI] and keep original data", {
+  tab <- data.frame(treatment = c("A", "B"), estimate = c(1.234, 0.00042),
+                    SE = c(0.1, 0.0001), lower.CL = c(1.04, 0.0002),
+                    upper.CL = c(1.43, 0.0006), p.value = c(0.001, 0.02))
+  attr(tab, "agri_inference") <- list(confidence_level = 0.95)
+  full <- agri_publication_tables(tab)
+  expect_true("SE" %in% names(full$tables$recorded$display))
+  jour <- agri_publication_tables(tab, style = "journal")
+  d <- jour$tables$recorded$display
+  expect_false(any(c("SE", "lower.CL", "upper.CL") %in% names(d)))
+  expect_identical(unname(jour$tables$recorded$headers[["estimate"]]), "Estimate [95% CI]")
+  expect_match(d$estimate[1], "\\[1.040; 1.430\\]")
+  expect_identical(jour$tables$recorded$data$estimate, tab$estimate)
+  expect_identical(jour$style, "journal")
+  # adaptive rounding: tiny nonzero never displays as 0.000
+  expect_false(any(full$tables$recorded$display$estimate == "0.000"))
+  pt <- agri_publication_tables(tab, language = "pt", style = "journal")
+  expect_match(pt$tables$recorded$display$estimate[1], "1,234")
+})
+
+test_that("tidy/glance for model and posthoc label uncertainty", {
+  skip_if_not_installed("ggplot2")
+  d <- agri_example_data("agri_insects")
+  des <- agri_design(d, design = "crd", treatment = "treatment")
+  resp <- agri_response(d, response = "insects")
+  fit <- agri_model(data = d, response = resp, design = des, family = "poisson", engine = "stats")
+  td <- tidy(fit)
+  expect_true(all(c("term", "estimate", "std.error", "statistic", "p.value",
+                    "conf.low", "conf.high") %in% names(td)))
+  expect_match(attr(td, "uncertainty")$interval, "Wald")
+  gl <- glance(fit)
+  expect_identical(nrow(gl), 1L)
+  expect_true(all(c("engine", "family", "nobs", "AIC", "admissible") %in% names(gl)))
+  ph <- agri_means(fit, specs = ~ treatment)
+  tp <- tidy(ph)
+  expect_true("estimate" %in% names(tp))
+  expect_true("conf.low" %in% names(tp) || "lower.CL" %in% names(tp))
+  expect_identical(nrow(glance(ph)), 1L)
+})
+
+test_that("plots carry alt text, provenance and colour choice", {
+  skip_if_not_installed("ggplot2")
+  d <- agri_example_data("agri_insects")
+  des <- agri_design(d, design = "crd", treatment = "treatment")
+  resp <- agri_response(d, response = "insects")
+  fit <- agri_model(data = d, response = resp, design = des, family = "poisson", engine = "stats")
+  ph <- agri_means(fit, specs = ~ treatment)
+  p <- agri_plot_means(ph, colour = "red")
+  info <- agri_plot_info(p)
+  expect_match(info$alt_text, "observed")
+  expect_match(info$colour_choice, "red")
+  expect_identical(attr(p, "agri_alt_text"), info$alt_text)
+  p2 <- agri_plot_data(d, "insects", treatment = "treatment", palette = "dark2")
+  expect_match(agri_plot_info(p2)$colour_choice, "dark2")
+  ct <- agri_contrasts(fit, specs = ~ treatment)
+  pf <- agri_plot_forest(ct, palette = "viridis")
+  expect_match(agri_plot_info(pf)$alt_text, "Forest")
+  # means plot shows recorded asymp CIs; sequential palette colours contrasts
+  expect_match(p$labels$caption, "CI 95%")
+  built <- ggplot2::ggplot_build(pf)$data
+  cols <- unique(unlist(lapply(built, function(z) z$colour)))
+  expect_gt(length(setdiff(cols, "grey40")), 1L)
+  expect_error(agri_plot_means(ph, colour = "red", palette = "dark2"), "either")
+})
+
+test_that("save_plot writes alt sidecar; batch ledger records alt/colour", {
+  skip_if_not_installed("ggplot2")
+  d <- agri_example_data("agri_insects")
+  p <- agri_plot_data(d, "insects", treatment = "treatment")
+  dir <- tempfile("agri-g-"); dir.create(dir)
+  path <- file.path(dir, "fig.png")
+  agri_save_plot(p, path, width = 10, height = 8)
+  expect_true(file.exists(paste0(path, ".alt.txt")))
+  expect_match(paste(readLines(paste0(path, ".alt.txt")), collapse = " "), "Observed")
+  led <- agri_save_plots(list(fig = p), dir, formats = "png", overwrite = TRUE)
+  expect_true(all(c("alt_text", "colour_choice") %in% names(led)))
+  expect_false(is.na(led$alt_text[1]))
+})

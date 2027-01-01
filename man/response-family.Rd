@@ -24,7 +24,7 @@ agri_family_scan(data, response, design = NULL, candidates = "auto", tier = 1L,
   fit = TRUE, deep = FALSE, formula = NULL, engine_args = list(), ...)
 }
 \description{Classifies the mathematical support of univariate or supported multivariate agricultural responses and constructs a capability-aware set of candidate distributions.}
-\details{The count registry includes Poisson, negative-binomial, COM-Poisson, generalized-Poisson, zero-inflated and hurdle variants. Family screening first applies support and design-compatibility gates. Model convergence and diagnostics are then considered. Information criteria rank only structurally admissible candidates and never override experimental-design incompatibility. Multivariate response vectors can be recognized as positive compositions or categorical-count matrices for VGAM Dirichlet and Dirichlet-multinomial workflows. Compositions containing boundary zeros are flagged separately rather than being forced into an ordinary Dirichlet model. Families are divided into validated, advanced and expert tiers.}
+\details{The count registry includes Poisson, negative-binomial, COM-Poisson, generalized-Poisson, zero-inflated and hurdle variants. Family screening first applies support and design-compatibility gates. Model convergence and diagnostics are then considered. Information criteria are descriptive only and never choose among competing admissible candidates. Explicit families and process overrides are checked against observed support. A scientific process can be declared when integer-valued measurements are continuous or binary-valued observations are counts. Expert families require a concrete response type before fitting. Multivariate response vectors can be recognized as positive compositions or categorical-count matrices for VGAM Dirichlet and Dirichlet-multinomial workflows. Compositions containing boundary zeros are flagged separately rather than being forced into an ordinary Dirichlet model. Families are divided into core, advanced and expert tiers. Runtime validation of the current development candidate is pending.}
 \arguments{
   \item{data}{A data frame containing the experimental data.}
   \item{response}{A character string, expression, or agri_response object
@@ -126,5 +126,61 @@ with components \code{response}, \code{design}, \code{candidates},
 \code{table}, \code{models}, \code{recommended} and \code{audit}. The
 \code{table} element is a data frame with columns \code{family},
 \code{engine}, \code{status}, \code{converged}, \code{AIC}, \code{BIC},
-\code{logLik}, \code{note}, \code{delta_AIC} and \code{role}.
+\code{logLik}, \code{note}, \code{delta_AIC} and \code{role}. All admissible candidates are retained, without an AIC selection rule. Delta AIC is missing until comparability is established.
+}
+
+\note{For \code{agri_families(engine = "gamlss2")}, the returned rows are the experimental compatible GAMLSS family IDs. The engine column retains gamlss as the default router; specify gamlss2 explicitly to use the new adapter.}
+\examples{
+# Scenario 1: count response in a blocked design (insects)
+library(agriGLMflow)
+set.seed(201)
+des <- agri_design(agri_insects, "rcbd", treatment = "treatment", block = "block")
+resp <- agri_response(agri_insects, "insects")
+agri_response_info(resp)$type
+agri_distribution_map(resp)
+head(agri_families(tier = 1L, response_type = "count")[, c("id", "engine")])
+cand <- agri_family_candidates(resp, design = des)
+cand
+agri_family_info(cand[1])$label
+agri_family_spec("VGAM", "cauchitlink", response_type = "expert")$id
+agri_family_scan(agri_insects, resp, design = des,
+                 candidates = c("poisson", "nbinom2"))
+
+# Scenario 2: binomial response with an explicit denominator (germination)
+library(agriGLMflow)
+set.seed(202)
+des <- agri_design(agri_germination, "rcbd", treatment = "treatment",
+                   block = "block", block_effect = "fixed")
+resp <- agri_response(agri_germination, "germinated", denominator = "total")
+agri_response_info(resp)$type
+agri_distribution_map(resp)
+head(agri_families(engine = "stats")[, c("id", "response_type")])
+cand <- agri_family_candidates(resp, design = des)
+cand
+agri_family_info("binomial")$engine
+agri_family_spec("gamlss", "BB", response_type = "expert")$id
+agri_family_scan(agri_germination, resp, design = des, candidates = "binomial")
+
+# Scenario 3: closed proportion with boundary values (soil cover)
+library(agriGLMflow)
+set.seed(203)
+resp <- agri_response(agri_cover, "cover", lower = 0, upper = 1)
+agri_response_info(resp)$zero_fraction
+agri_distribution_map(resp)
+head(agri_families(tier = 1L, engine = "betareg")[, c("id", "response_type")])
+cand <- agri_family_candidates(resp)
+cand
+agri_family_info("ordbeta")$label
+agri_family_spec("gamlss", "BEINF", response_type = "expert")$id
+agri_family_scan(agri_cover, resp, candidates = c("beta", "ordbeta"),
+                 formula = cover ~ treatment)
+}
+\references{
+Brooks, M. E., Kristensen, K., van Benthem, K. J., Magnusson, A., Berg, C. W., Nielsen, A., et al. (2017). glmmTMB Balances Speed and Flexibility Among Packages for Zero-inflated Generalized Linear Mixed Modeling. \emph{The R Journal}, 9, 378-400. \doi{10.32614/RJ-2017-066}
+
+Cribari-Neto, F., Zeileis, A. (2010). Beta Regression in R. \emph{Journal of Statistical Software}, 34, 1-24. \doi{10.18637/jss.v034.i02}
+
+Kosmidis, I., Zeileis, A. (2026). Extended-support beta regression for [0, 1] responses. \emph{Journal of the Royal Statistical Society Series C: Applied Statistics}, 75, 139-157. \doi{10.1093/jrsssc/qlaf039}
+
+Pujol-Rigol, S., Fern\'andez, D., Casals, M. (2025). A Systematic Review and Comparative Study of R Packages for Ordinal Response Regression Models. \emph{WIREs Computational Statistics}, 17, e70025. \doi{10.1002/wics.70025}
 }

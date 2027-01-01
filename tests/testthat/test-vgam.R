@@ -8,8 +8,8 @@ test_that("VGAM multinomial wrapper returns vglm", {
 test_that("VGAM composition wrapper returns vglm", {
   skip_if_not_installed("VGAM")
   .e <- new.env(parent = globalenv())
-  data("agri_composition", package = "agriGLMflow", envir = .e)
-  m <- agri_composition(.e$agri_composition, cbind(root,stem,leaf) ~ treatment)
+  data("agri_composition_data", package = "agriGLMflow", envir = .e)
+  m <- agri_composition(.e$agri_composition_data, cbind(root,stem,leaf) ~ treatment)
   expect_s4_class(m$engine_fit, "vglm")
 })
 

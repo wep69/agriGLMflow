@@ -1,0 +1,10 @@
+gate,criterion,status
+G07B01,Forest preserves recorded table and strata with additive null zero,pending_local
+G07B02,Ratio and odds-ratio forest uses positive log axis and null one,pending_local
+G07B03,Pointwise and simultaneous interval metadata agree with recorded inference,pending_local
+G07B04,VGAM complete category simplex and no letters or stacked intervals,pending_local
+G07B05,Distribution parameters have separate scales and controlled centile grid,pending_local
+G07B06,Missing intervals never become invented estimates or bands,pending_local
+G07B07,Stored DHARMa scalar and category panels retain simulation provenance,pending_local
+G07B08,Native GAMLSS and gamlss2 predictions and intervals rendered correctly,pending_local
+G07B09,Visual snapshots and bilingual labels reviewed on local PC,pending_local

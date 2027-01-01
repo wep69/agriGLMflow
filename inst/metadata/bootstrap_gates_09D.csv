@@ -1,0 +1,9 @@
+gate,criterion,status
+G09D01,Parametric emmeans point estimates match original estimands,pending_local
+G09D02,Grouped binomial denominators and contrast scale remain unchanged,pending_local
+G09D03,Complete factorial pair identities and memberships match each replicate,pending_local
+G09D04,Failed replicates remain in the frequency bounds and gate,pending_local
+G09D05,Serial and PSOCK frequency draws match for fixed seed and options,pending_local
+G09D06,Publication tables preserve original letters and descriptive frequency labels,pending_local
+G09D07,Coverage of pointwise emmeans ratios and odds ratios with fixed blocks,pending_local
+G09D08,FWER and FDR calibrated separately using known-null 05C scenarios,pending_local

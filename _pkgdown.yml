@@ -1,0 +1,81 @@
+template:
+  bootstrap: 5
+reference:
+- title: Design and response
+  contents:
+  - agri_design
+  - agri_response
+  - agri_engines
+  - agri_workflow
+  - agri_datasets
+- title: Model fitting and comparison
+  contents:
+  - agri_model
+  - agri_regression
+  - agri_compare_models
+  - agri_distribution_predict
+- title: Inference and diagnostics
+  contents:
+  - agri_means
+  - agri_diagnose
+  - agri_factorial_cld
+  - agri_planned_contrasts
+  - agri_simultaneous_contrasts
+  - agri_variance_test
+- title: Resampling and uncertainty
+  contents:
+  - agri_simulate
+  - agri_bootstrap_intervals
+  - agri_distribution_bootstrap
+  - agri_bootstrap_cld
+  - agri_plot_bootstrap
+- title: Graphics and reporting
+  contents:
+  - agri_plot
+  - agri_plot_factorial
+  - agri_plot_forest
+  - agri_save_plots
+  - agri_report
+  - agri_publication_tables
+  - agri_export_tables
+  - agri_export_table_batch
+- title: Multiple responses
+  contents:
+  - agri_multiresponse
+  - agri_adjust_responses
+  - agri_multiresponse_tables
+  - agri_export_responses
+  - agri_plot_multiresponse
+- title: Package and additional topics
+  contents:
+  - agriGLMflow-package
+articles:
+- title: Português
+  contents:
+  - pt-01-introducao
+  - pt-02-delineamentos
+  - pt-03-familias
+  - pt-04-vgam
+  - pt-05-guia-integrado
+- title: English
+  contents:
+  - v01-introduction
+  - v02-designs
+  - v03-hierarchical-designs
+  - v04-count-data
+  - v05-proportions
+  - v06-positive
+  - v07-gamlss
+  - v08-ordinal
+  - v09-regression
+  - v10-multiple-comparisons
+  - v11-diagnostics
+  - v12-repeated
+  - v13-multienvironment
+  - v14-graphics
+  - v15-simulation-power
+  - v16-advanced-engines
+  - v17-reproducible
+  - v18-vgam
+  - v19-state-of-the-art
+  - v20-integrated-guide

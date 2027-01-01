@@ -1,0 +1,9 @@
+phase,module,contract,local_acceptance_target,status
+03A,gamlss2,"Explicit family, active parameter mapping, fixed-block design","Native fit, predictions and likelihood parity; reject unknown family or lost units",pending
+03B,gamlss/gamlss2,Random effects and distributional prediction,Nested unit preservation; quantiles and covariance; no implicit fixed block substitution,pending
+03C,VGAM,Category probability and composition,Correct row and category mapping; sum to one; joint contrasts; no CLD,pending
+03D,betareg,Extended beta existing registry entry,Explicit xbetax; native mean and boundary probabilities; reject required random units,pending
+04,Anodev,Explicit hypothesis and statistic,GLM native deviance; GLMM nested ML; Wald rank; quasi F; empty cells; boundary effects separate,pending
+05/06,Multiplicity,"Complete pairwise family, explicit simple effects",Tukey/Dunnett/Bonferroni/Holm/BH/BY; missing pairs blocked; FWER/FDR simulation,pending
+09,Bootstrap,Resampling at independent units,Few blocks 3/4/6/10/20; null and alternative separate; singular failures; BCa jackknife,pending
+11,DHARMa,Conditional/unconditional simulation,"Seed and row alignment; dispersion, zeros and dependence; predictive draws per backend",pending

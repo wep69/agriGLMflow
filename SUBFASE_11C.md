@@ -1,0 +1,7 @@
+# Subfase 11C
+
+Versão 0.99.0.9003. Auditoria documental e preparação da compilação local. Nenhuma função R da API foi alterada.
+
+A revisão estática identificou 11 funções gráficas com alias e argumentos descritos, mas sem seção usage no arquivo plotting.Rd. As assinaturas foram acrescentadas a partir de R/plotting.R. O inventário documentation_api_11C.csv registra nomes dos argumentos da API e da documentação; não substitui o check de defaults e métodos S3 em R. Foram revisados os metadados dos 23 Rmd anteriores, acrescentadas duas vinhetas bilíngues com sete fluxos cada e organizado o índice de 34 páginas Rd em pkgdown. As referências bibliográficas anteriores foram preservadas; a verificação externa desta etapa limitou-se à documentação do pkgdown. Os tutoriais compilados antigos permanecem históricos. Novos tutoriais QMD e guias rápidos Markdown são fontes sem execução. Três propostas prospectivas de artigos constam em documentation/PROPOSTAS_ARTIGOS.md.
+
+O validador full all inclui a tarefa documentation, com comparação de argumentos, extração e análise de trechos, verificação de HTML instalado. Não houve compilação nem execução R, Quarto ou pkgdown. As anotações roxygen ainda não estão completamente sincronizadas com todos os Rd mantidos manualmente. Não executar regeneração indiscriminada. Os gates originais não são alterados nem aprovados. A publicação continua bloqueada até validação local.

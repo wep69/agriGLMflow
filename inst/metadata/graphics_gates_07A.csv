@@ -1,0 +1,9 @@
+gate,criterion,status
+G07A01,Factorial table preserved without new hypothesis selection,pending_local
+G07A02,Grouped binomial observed overlay equals successes divided by trials,pending_local
+G07A03,Label positions exceed upper bounds and observed maxima,pending_local
+G07A04,One panel per remaining factorial cell and no letters in unavailable cells,pending_local
+G07A05,PDF SVG PNG TIFF devices produce valid output and dimensions,pending_local
+G07A06,Greek glyphs and bilingual notes visible at publication dimensions,pending_local
+G07A07,Visual snapshots reviewed and approved on local PC,pending_local
+G07A08,Offset and zero inflation overlays rejected when unsupported,pending_local

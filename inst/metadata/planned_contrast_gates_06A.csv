@@ -1,0 +1,9 @@
+gate,criterion,status
+PC01,Coefficient names align with exact reference-grid order,pending_local_R
+PC02,Raw tests agree with native emmeans,pending_local_R
+PC03,Holm Bonferroni BH BY agree with stats p.adjust,pending_local_R
+PC04,Invalid contrast and adjustment combinations rejected,pending_local_R
+PC05,Orthogonality and covariance diagnostics distinguished,pending_local_R
+PC06,Incomplete family withholds all adjusted decisions,pending_local_R
+PC07,Grouped binomial and mixed model comparison,pending_local_R
+PC08,Pointwise confidence intervals distinct from adjusted tests,pending_local_R

@@ -3,6 +3,7 @@
 agri_response <- function(data, response, process = NULL, denominator = NULL,
                           lower = NULL, upper = NULL) {
   stopifnot(is.data.frame(data))
+  if (!is.null(process) && (!is.character(process) || length(process) != 1L || is.na(process) || !nzchar(process))) .agri_abort("process must be one nonempty character string.")
   env <- parent.frame()
   response <- .capture_names(substitute(response), env)
   denominator <- .capture_names(substitute(denominator), env)
@@ -25,6 +26,10 @@ agri_response <- function(data, response, process = NULL, denominator = NULL,
     type <- if (!is.null(process)) as.character(process)[1L] else if (is_composition) {
       if (any(obs == 0)) "composition_boundary" else "composition"
     } else if (is_counts) "categorical_counts" else "multivariate_numeric"
+    allowed <- switch(type, composition = is_composition && all(obs > 0),
+                      composition_boundary = is_composition && any(obs == 0),
+                      categorical_counts = is_counts, multivariate_numeric = TRUE, FALSE)
+    if (!isTRUE(allowed)) .agri_abort("Observed matrix support is incompatible with the declared response process.")
     zero_fraction <- mean(obs == 0)
     out <- list(
       name = response, denominator = NULL, type = type, process = process,
@@ -51,6 +56,24 @@ agri_response <- function(data, response, process = NULL, denominator = NULL,
   y0 <- y[!is.na(y)]
   if (!length(y0)) .agri_abort("Response contains no observed values.")
 
+  if (is.numeric(y0) && any(!is.finite(y0))) .agri_abort("Response contains non-finite observed values.")
+  if (length(denominator)) {
+    if (length(denominator) != 1L || !is.numeric(y) || !is.numeric(data[[denominator]])) {
+      .agri_abort("Grouped binomial responses require one numeric success column and one numeric denominator column.")
+    }
+    n <- data[[denominator]]
+    ok <- !is.na(y) & !is.na(n)
+    if (!any(ok) || any(!is.finite(n[ok])) || any(n[ok] <= 0) ||
+        any(abs(n[ok] - round(n[ok])) > sqrt(.Machine$double.eps)) ||
+        any(abs(y[ok] - round(y[ok])) > sqrt(.Machine$double.eps)) ||
+        any(y[ok] < 0 | y[ok] > n[ok])) {
+      .agri_abort("Grouped binomial responses require integer counts with 0 <= successes <= denominator and positive denominators.")
+    }
+    y0 <- y[ok]
+    if (!is.null(process) && !identical(as.character(process)[1L], "binomial_count")) {
+      .agri_abort("A denominator requires process = 'binomial_count'.")
+    }
+  }
   is_ord <- is.ordered(y)
   is_fac <- is.factor(y)
   type <- "unknown"
@@ -63,10 +86,10 @@ agri_response <- function(data, response, process = NULL, denominator = NULL,
     type <- "binary"
   } else if (is.numeric(y)) {
     vals <- sort(unique(y0))
-    if (all(vals %in% c(0, 1)) && length(vals) <= 2L) {
-      type <- "binary"
-    } else if (!is.null(denominator) && length(denominator)) {
+    if (length(denominator)) {
       type <- "binomial_count"
+    } else if (all(vals %in% c(0, 1)) && length(vals) <= 2L) {
+      type <- "binary"
     } else if (.is_count_vector(y0)) {
       type <- "count"
     } else if (all(y0 >= 0 & y0 <= 1)) {
@@ -79,6 +102,7 @@ agri_response <- function(data, response, process = NULL, denominator = NULL,
   }
 
   if (!is.null(process)) type <- as.character(process)[1L]
+  .validate_response_process(type, y0, denominator)
   mu <- if (is.numeric(y0)) mean(y0) else NA_real_
   vv <- if (is.numeric(y0) && length(y0) > 1L) stats::var(y0) else NA_real_
   zero_fraction <- if (is.numeric(y0)) mean(y0 == 0) else NA_real_
@@ -92,7 +116,7 @@ agri_response <- function(data, response, process = NULL, denominator = NULL,
     process = process,
     multivariate = FALSE,
     n = length(y0),
-    n_missing = sum(is.na(y)),
+    n_missing = length(y) - length(y0),
     mean = mu,
     variance = vv,
     variance_mean_ratio = if (is.finite(mu) && mu > 0 && is.finite(vv)) vv / mu else NA_real_,

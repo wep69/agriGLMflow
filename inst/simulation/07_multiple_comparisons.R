@@ -34,9 +34,14 @@ run_multiplicity_scenario <- function(scenario, seed, reps = 2000L, alpha = 0.05
         rows[[kk]] <- data.frame(rep=r,condition=condition,method=method,success=FALSE,any_reject=NA,target_reject=NA)
         next
       }
-      tab <- ct$table; pcol <- if("p.value" %in% names(tab)) "p.value" else grep("p",names(tab),value=TRUE)[1L]
-      pv <- if(length(pcol) && !is.na(pcol)) tab[[pcol]] else rep(NA_real_,nrow(tab))
-      target <- grepl("T2",tab$contrast,fixed=TRUE) & grepl("T1",tab$contrast,fixed=TRUE)
+      tab <- ct$table; pcol <- "p.value"
+      pv <- tab[[pcol]]
+      expected <- if(method=="dunnett") ntrt-1L else choose(ntrt,2)
+      if(length(pv)!=expected || any(!is.finite(pv) | pv<0 | pv>1) || length(tab$contrast)!=expected || anyDuplicated(tab$contrast)) {
+        rows[[kk]] <- data.frame(rep=r,condition=condition,method=method,success=FALSE,any_reject=NA,target_reject=NA)
+        next
+      }
+      target <- as.character(tab$contrast) %in% c("T1 - T2","T2 - T1","T1 / T2","T2 / T1")
       rows[[kk]] <- data.frame(rep=r,condition=condition,method=method,success=TRUE,
                                any_reject=any(pv<alpha,na.rm=TRUE),
                                target_reject=if(any(target)) any(pv[target]<alpha,na.rm=TRUE) else NA)

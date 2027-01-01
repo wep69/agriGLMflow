@@ -1,0 +1,14 @@
+gate,evidence,scope,implementation_status,release_status
+G09A08,cluster_calibration_summary.csv,Poisson and grouped binomial mixed RCBD five block counts percentile and BCa where eligible,runner_written,pending_local
+G09E08,cluster_calibration_summary.csv,glmmTMB random intercept link coefficient coverage with BCa for 10 and 20 blocks,runner_written_partial_scope,pending_local
+CW07,contrast_calibration_summary.csv,planned and control families under global and partial null with fixed and random blocks,runner_written,pending_local
+CW08,contrast_calibration_summary.csv,Tukey Bonferroni and mvt joint link-scale coverage in selected GLM and GLMM,runner_written,pending_local
+G10A07,multiresponse/serial_psock.rds,stats engine only; optional engine row identity still needs dedicated tests,partial_existing,pending_local
+G10D07,multiresponse/serial_psock.rds,stats engine only; unverified optional engine rows must remain excluded,partial_existing,pending_local
+G08D07,test_results.csv,independent response names and export collision checks; inspect actual Excel output,partial_existing,pending_local
+MC09,bootstrap/factorial and test_results.csv,fixed-block factorial CLD only; mixed split plot Anodev calibration incomplete,partial_existing,pending_local
+MC10,cluster_calibration_summary.csv,random complete blocks with 3 4 6 10 and 20 blocks; two sampling methods,runner_written,pending_local
+MC11,test_results.csv and cluster_calibration_summary.csv,boot.ci numerical reference and BCa coverage for eligible random blocks; all failures retained,runner_written,pending_local
+MC12,multiresponse/multiplicity_gates.csv,correlated responses under global and partial null; inspect existing executor,runner_written_prior_phase,pending_local
+MC13,test_results.csv,GLMMadaptive external residual identity and simulation validation remain incomplete,partial_existing,pending_local
+MC14,test_results.csv,external predictive draws and discrete randomization tests; dedicated distributional calibration incomplete,partial_existing,pending_local

@@ -1,0 +1,9 @@
+gate,criterion,status
+G09B01,Fixed reference weights match row identifiers and sum to one,pending_local
+G09B02,Contrasts ratios and odds ratios reuse joint draws,pending_local
+G09B03,Transformed failures retain original replicate denominator,pending_local
+G09B04,BCa restricts independent deletion units and blocks unsupported plans,pending_local
+G09B05,BCa formula agrees with boot.ci allowing interpolation differences,pending_local
+G09B06,Degeneracy and inadequate effective tails block interval,pending_local
+G09B07,Publication tables retain numeric results and ledgers,pending_local
+G09B08,Pointwise coverage evaluated across counts and grouped proportions,pending_local

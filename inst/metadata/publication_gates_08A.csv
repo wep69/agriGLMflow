@@ -1,0 +1,8 @@
+gate,criterion,status
+G08A01,Raw tables retain exact values attributes order and row names,pending_local
+G08A02,Small P values and missing values display distinctly in both languages,pending_local
+G08A03,Separate test and confidence interval adjustments remain explicit,pending_local
+G08A04,Missing outputs appear in ledger and no inference is recomputed,pending_local
+G08A05,Factorial alphabets and family ledgers retain original identities,pending_local
+G08A06,Distributional centiles and parameter estimates retain estimand metadata,pending_local
+G08A07,DHARMa unavailable states and diagnostic interpretation are preserved,pending_local

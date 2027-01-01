@@ -9,9 +9,8 @@ vignette: >
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
-# The code below is displayed rather than knitted, but R CMD check (R >= 4.6.1)
-# extracts and runs it in a clean process. Attaching the package here is what
-# makes that step pass and keeps the examples copy-pasteable.
+# Examples are displayed without knitting their results.
+# Local R validation is required before relying on the examples.
 library(agriGLMflow)
 ```
 
@@ -27,3 +26,28 @@ d <- agri_design(agri_split_split,"split_split",block="block",
  subplot_id="subplot_id")
 d$random_terms
 ```
+
+## Componentes de variância
+
+A função `agri_variance_test(modelo, method = "bootstrap", B = 999, seed = 123, language = "pt")` avalia, experimentalmente, a hipótese de variância nula de um único intercepto aleatório em GLMM Poisson com ligação log e aproximação de Laplace no lme4. O teste é separado da Anodev dos efeitos fixos. As matrizes experimentais originais são mantidas. A mistura assintótica é uma alternativa explícita para dez ou mais grupos, sem garantia de calibração. As falhas de bootstrap são registradas, com limites conservadores para P e intervalo de Monte Carlo. Não se remove um bloco a partir desse resultado. Outros motores, famílias e estratos complexos permanecem bloqueados. A validação numérica será realizada localmente.
+
+## Letras em fatoriais de até três fatores
+
+A função `agri_factorial_cld(modelo, c("adubo", "agua", "cultivar"), language = "pt")` utiliza letras minúsculas para adubo, maiúsculas para água e gregas para cultivar. Cada comparação ocorre dentro da combinação dos demais fatores especificados. Para comparar apenas água, informe `focal = "agua"`. O desdobramento é explícito e não depende automaticamente dos valores de P da Anodev. As médias são apresentadas na escala da resposta por padrão; a inferência permanece na escala da grade de referência do motor. Os intervalos das médias são pontuais. Por padrão, o ajuste de multiplicidade ocorre em cada família separadamente; o escopo global opcional reúne famílias da mesma resposta. Letras iguais significam ausência de diferença detectada, não equivalência. Células vazias ou não estimáveis impedem a geração de letras para toda a família afetada. O número de observações por célula e a situação de cada comparação ficam registrados. Modelos globalmente inadmissíveis são bloqueados. No glmmTMB, as letras se referem ao componente condicional; não representam a média incondicional de modelos com inflação de zeros. Os motores categóricos e distribucionais ainda não recebem letras. Os exemplos de contagem e proporção binomial agrupada estão em `inst/examples/factorial_cld_05a.R`. A validação numérica será realizada localmente.
+
+## Desdobramentos em parcelas hierárquicas
+
+Informe todos os fatores de tratamento declarados e use `focal` para selecionar os desdobramentos. A covariância do ajuste original é preservada, sem reajuste por estrato. As contagens de blocos e parcelas usam identificadores compostos pelos níveis dos pais. Essas contagens não representam graus de liberdade nem garantem independência. Com `scope = "global", adjust = "holm"`, todos os pares planejados nesta resposta recebem ajuste conjunto; também são aceitos Bonferroni, BH e BY. Tukey permanece restrito às famílias separadas. Se faltar qualquer comparação planejada, os valores de P ajustados e todas as letras são omitidos; os valores brutos disponíveis ficam para auditoria. BH exige condições de dependência adequadas e BY admite dependência arbitrária, desde que os valores de P marginais sejam válidos. A inferência assintótica com poucos blocos exige cautela. Exemplos em `inst/examples/factorial_cld_05b.R`. Validação numérica local pendente.
+
+### Estimabilidade e consistência das letras
+
+O atributo `agri_cld_pair_ledger` registra todos os pares planejados. Em famílias bloqueadas, a coluna `p.value.exploratory` pode conter valores de P brutos de contrastes entre células observadas, exclusivamente para auditoria. Não são liberadas letras parciais nem inferências confirmatórias. Pares com células vazias não recebem valores de P, mesmo quando o modelo permite extrapolação. A admissibilidade global do modelo permanece obrigatória. O atributo `agri_cld_membership` contém matrizes lógicas por família, permitindo verificar o compartilhamento de símbolos sem separar caracteres de letras compostas. Quando necessário, os símbolos compostos são delimitados por `|`. Empates seguem a ordem declarada dos níveis. A calibração do FWER e do FDR será avaliada no PC local.
+
+### Desdobramentos explícitos no fluxo integrado
+
+Em `agri_workflow()`, informe `factorial_args = list(factors = c("adubo", "agua", "cultivar"), adjust = "holm", scope = "global", language = "pt")` para solicitar os desdobramentos. A Anodev pode ser especificada separadamente com `anova_args = list(type = "II", test = "LR", language = "pt")`. Nenhum valor de P da Anodev determina a execução. O argumento `posthoc = FALSE` desativa a inferência automática legada para um tratamento, mas não cancela um desdobramento explicitamente solicitado. Sem `factorial_args`, o fluxo não gera letras fatoriais. O objeto `w$factorial` contém a tabela, famílias, registro completo dos pares, matrizes de pertencimento e metadados inferenciais. O relatório Markdown apresenta a Anodev e as comparações, identificando os valores de P exploratórios como registros de auditoria. Consulte `inst/examples/factorial_workflow_05d.R` para contagem e proporção binomial agrupada. A validação numérica permanece pendente.
+
+
+## Guia da versão candidata
+
+`vignette("pt-05-guia-integrado", package = "agriGLMflow")`. Exemplos e resultados ainda exigem validação local em R.

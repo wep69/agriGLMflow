@@ -267,6 +267,10 @@ agri_validate_design <- function(design, strict = TRUE) {
     if (all(is.na(data[[nm]]))) problems <- c(problems, sprintf("Column '%s' is entirely missing.", nm))
   }
 
+  ids <- unique(c(design$blocking, design$experimental_units, design$roles$time))
+  ids <- intersect(ids, names(data))
+  for (nm in ids) if (anyNA(data[[nm]])) problems <- c(problems, sprintf("Experimental-unit or blocking identifier '%s' contains missing values.", nm))
+
   if (design$design == "multi_environment") {
     env <- design$roles$environment
     if (is.null(env) || !length(env) || !env %in% names(data)) {

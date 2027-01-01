@@ -1,0 +1,17 @@
+engine,component,type,test,status,condition
+gamlss,mu/sigma,I/II,LR,implemented_unvalidated,NO GA LOGNO NBI NBII BE; fixed unweighted ordinary full rank and integer df
+gamlss,mu/sigma,III,Wald,implemented_unvalidated,verified native joint coefficient order and positive definite covariance
+gamlss2,mu/sigma,I/II,LR,implemented_unvalidated,NO GA LOGNO NBI NBII BE; fixed unweighted ordinary full rank and integer df
+gamlss2,mu/sigma,III,Wald,implemented_unvalidated,verified named joint covariance with no working fallback
+VGAM,category,I/II,LR,implemented_unvalidated,individual ordinal or multinomial fixed VGLM with native constrained nested spaces
+VGAM,category,III,Wald,implemented_unvalidated,verified joint covariance and null-space restrictions
+ordinal,conditional,I/II,LR,implemented_unvalidated,ordinary fixed CLM and preserved thresholds
+ordinal,conditional,III,Wald,implemented_unvalidated,ordinary fixed CLM with named coefficient covariance
+betareg,conditional,I/II,LR,implemented_unvalidated,ordinary ML beta with constant precision and same likelihood
+betareg,conditional,III,Wald,implemented_unvalidated,ordinary ML beta with matched mean covariance
+ordinal,random,all,all,blocked,CLMM requires separate verified random-unit adapter
+betareg,extended_beta,all,all,blocked,extended-support likelihood and nuisance parameter validation pending
+GAMLSS_family,nu/tau,all,all,blocked,BEINF and BCPE regularity and numerical validation pending
+VGAM,grouped/compositional/smooth,all,all,blocked,likelihood and constraint mapping pending
+all,all,III,LR,blocked,no LR coefficient-space restriction in this adapter
+all,all,all,F,blocked,no justified denominator-df method

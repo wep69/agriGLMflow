@@ -13,7 +13,7 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
 # The code below is displayed rather than knitted, but R CMD check (R >= 4.6.1)
 # extracts and runs it in a clean process. Attaching the package here is what
-# makes that step pass and keeps the examples copy-pasteable.
+# supports that step and keeps the examples copy-pasteable.
 library(agriGLMflow)
 ```
 
@@ -36,7 +36,7 @@ screening, design-compatible engine routing, quantitative-treatment regression,
 post-model inference, diagnostics, graphics, reporting, and an auditable decision
 trail for agricultural experiments**.
 
-Scientific-reference metadata used in this vignette were checked against two sources.
+The inherited bibliography records two sources per DOI; newly added records were checked in this update.
 The verification record is distributed with the package in
 `inst/METADATA_VERIFICATION.md` and `inst/metadata/reference_verification.csv`.
 
@@ -348,7 +348,116 @@ check author, title, year, outlet, volume/issue/pages or article number, and DOI
 readable verification notes are in `inst/METADATA_VERIFICATION.md`.
 
 Package versions are inherently time-dependent. Version numbers in the verification notes
-therefore describe the **12 August 2026 snapshot** and should be refreshed before a journal
+therefore describe the **12 August 2026 snapshot** and the later dated update and should be refreshed before a journal
 submission or CRAN release.
 
+# Update on 12 December 2026
+
+The following versions were checked against public package records on this date. They are research references, not a claim that these versions were installed or tested. The earlier review is retained as a historical snapshot.
+
+| Package | Observed version | Implication |
+|:--|:--|:--|
+| [glmmTMB](https://cran.r-project.org/web/packages/glmmTMB/index.html) | 1.1.15.2 | GLMM, zero inflation and dispersion; preserve random effects. |
+| [lme4](https://cran.r-project.org/web/packages/lme4/index.html) | 2.1-0 | GLMM and LMM; baseline comparisons. |
+| [GLMMadaptive](https://cran.r-project.org/web/packages/GLMMadaptive/index.html) | 0.9-9 | Adaptive quadrature; distinguish conditional and marginal predictions. |
+| [gamlss](https://cran.r-project.org/web/packages/gamlss/index.html) | 5.5-5 | Distributional predictors; random/re approximations need validation. |
+| [gamlss.dist](https://cran.r-project.org/web/packages/gamlss.dist/index.html) | 6.1-11 | Family parameterization and support. |
+| [gamlss2](https://gamlss-dev.r-universe.dev/gamlss2) | 0.1-0 | R-universe snapshot; distributional formula and smooth/random terms. CRAN status not confirmed. |
+| [VGAM](https://cran.r-project.org/web/packages/VGAM/index.html) | 1.1-15 (reference manual; older cached index 1.1-14) | Vector predictors and category probabilities; not a generic mixed-model replacement. |
+| [ordinal](https://cran.r-project.org/web/packages/ordinal/index.html) | 2026.7-26 | Ordinal CLM/CLMM; category-specific targets. |
+| [betareg](https://cran.r-project.org/web/packages/betareg/index.html) | 3.2-6 | Continuous proportions, not grouped binomial counts. |
+| [brglm2](https://cran.r-project.org/web/packages/brglm2/index.html) | 1.1.1 | Bias reduction and separation; separate inferential contracts. |
+| [emmeans](https://cran.r-project.org/web/packages/emmeans/index.html) | 2.0.5 | Reference grids, contrasts, multiplicity and estimability. |
+| [marginaleffects](https://cran.r-project.org/web/packages/marginaleffects/index.html) | 1.0.0 | Predictions and contrasts with explicit averaging. |
+| [DHARMa](https://cran.r-project.org/web/packages/DHARMa/index.html) | 0.5.1 | Simulation residuals with explicit random-effect conditioning. |
+| [agridat](https://cran.r-project.org/web/packages/agridat/index.html) | 1.27 | Agricultural examples and numerical benchmarks. |
+| [AgroR](https://cran.r-project.org/web/packages/AgroR/index.html) | 1.3.7 | Agricultural workflow and presentation comparison. |
+
+
+## Inference and diagnostics
+
+Small-cluster GLMM inference is sensitive to the test and degrees-of-freedom approximation. @QiuCookBobb2024 examined cluster-randomized trials; their numerical results should not be transferred directly to agricultural split-plot designs. Sequential likelihood-ratio tests require nested models fitted to identical observations, with a comparable likelihood and nuisance structure. Type II and III tests require explicit hypotheses and estimability checks. Quasi-families lack a full likelihood; use justified dispersion-adjusted F tests instead of likelihood ratios. Variance components on the boundary need separate reference distributions or calibrated bootstrap.
+
+On a nonlinear link, a back-transformed linear predictor is not necessarily a population-averaged response. Specify the reference grid, weights, target population and contrast scale [@ArelBundockEtAl2024]. A CLD represents failures to reject differences, not equivalence. Separate multiplicity families by predeclared scientific questions; FDR across responses is distinct from adjustment within a response. See the [emmeans CLD documentation](https://rvlenth.github.io/emmeans/reference/CLD.emmGrid.html).
+
+DHARMa 0.5.1 documents explicit simulation conditioning via `simulateREs`. Since 0.5.0, conditional simulation is the default; it can improve detection of dispersion misspecification in mixed models. @LeiteRettelbachHartig2025 is a preprint, not a peer-reviewed final article. Diagnostics do not constitute a selection rule. Check residual alignment and the simulation target before grouping or testing temporal/spatial structure. GAMLSS and VGAM require validated family-specific simulation before external `createDHARMa()` use. Quasi-families do not specify a full simulation distribution. See the [DHARMa manual](https://cran.r-project.org/web/packages/DHARMa/DHARMa.pdf).
+
+## Distributional engine development
+
+The [gamlss2 documentation](https://gamlss-dev.github.io/gamlss2/) describes `gamlss2(formula, data, family, ...)`, distributional formulas separated by `|`, `gamlss.dist` family compatibility and random terms via `s(..., bs = "re")` or `re()`. These capabilities alone do not establish equivalence to a GLMM likelihood. Validate fixed block inference separately from random block and whole-plot inference. Since 0.3.0.9001 an experimental opt-in adapter accepts a restricted set of registered families for ordinary fixed effects. Numerical validation remains pending; random effects and inferential outputs remain blocked. GAIC is descriptive only. The location parameter `mu` is not universally the response expectation.
+
+VGAM category-specific contrasts require an identified probability estimand, a joint covariance or valid resampling procedure and a declared family of tests. Category CLDs remain disabled until these conditions are validated. Probability contrasts and intervals are preferable by default.
+
+# Evidence update 02A
+
+This targeted update used public package indexes, official API documentation, publisher pages and bibliographic indexes on 12 December 2026. It is not a systematic review or a software benchmark. The earlier versions remain historical observations. The historical evidence update reviewed the 0.1.0.9005 snapshot; backend features are not equivalent to implemented adapters.
+
+## Deviance and fixed-effect inference
+
+For a nested likelihood comparison, the statistic is twice the difference in maximized log likelihoods. Compare identical observations, weights, offsets, distribution, likelihood convention and random-effect structure. For Gaussian mixed models, compare fixed effects using maximum likelihood rather than REML. Do not label a Wald statistic as a deviance contribution. Type I is order-dependent; type II and III require explicit hypotheses and estimability. Type III hypotheses depend on the coding or reference-grid definition. With interactions, report simple effects chosen by the analyst, not an automatic branch triggered by a P value. Quasi-likelihood models require an appropriate dispersion-adjusted test rather than an ordinary likelihood ratio. Variance components on a boundary require separate calibration.
+
+The cluster-randomized trial studies by @QiuCookBobb2024 and @HyunEtAl2026 motivate simulation of small-block inference and treatment interactions, not automatic transfer of their corrections to randomized complete blocks or split plots. Randomization and covariance structures differ. In particular, adding subplots does not create independent whole plots. Report the test, hypothesis rank, reference distribution, denominator degrees of freedom where relevant, and limitations. The [glmmTMB downstream methods](https://glmmtmb.github.io/glmmTMB/reference/downstream_methods.html) document Wald `Anova` and component-specific inference (`cond`, `zi`, `disp`). The proposed adapter must not substitute Wald for a requested likelihood-ratio test without explicit agreement.
+
+## Simultaneous inference and lettering
+
+The general framework in @HothornBretzWestfall2008 motivates joint covariance-based tests for planned contrasts. Tukey is for an all-pairs family; Dunnett is for comparisons against a specified control. Holm or Bonferroni can adjust a declared set of nonorthogonal planned contrasts. BH controls FDR under independence or suitable positive dependence; BY provides control under arbitrary dependence for valid marginal P values. Neither is a simultaneous confidence-interval method by itself. Report whether intervals are pointwise or simultaneous. A CLD requires complete estimable pairwise decisions, and is not an equivalence test. See the [emmeans summary API](https://rvlenth.github.io/emmeans/reference/summary.emmGrid.html) and [CLD documentation](https://rvlenth.github.io/emmeans/reference/CLD.emmGrid.html). Each `by` group is ordinarily a separate family; extra adjustment across groups must be declared. For three-factor experiments, use separate alphabets and state the scope of each family; preserve raw P values for explicitly defined cross-response adjustments.
+
+## Bootstrap with few blocks
+
+@GolzarriArroyoEtAl2022 shows that parametric bootstrap is not a universal remedy for singular fits in binary clustered trials. Preserve the randomization unit and hierarchy in each resampling method; duplicated sampled clusters require new identifiers. With few independent clusters, a cluster bootstrap may have very limited support. Parametric resampling requires a credible fitted distribution and dependence structure. Test calibration requires simulation under the null, while confidence intervals normally use the fitted alternative. BCa acceleration needs a defensible delete-independent-unit jackknife; if it is unavailable or unstable, report failure rather than silently relabeling percentile intervals. Wild cluster bootstrap for linear models is not automatically valid for nonlinear, mixed or distributional likelihoods. Keep it disabled unless a specific score/resampling method and design have been justified. Record failures, attempted and successful replicates, seed and Monte Carlo uncertainty.
+
+## Bounded continuous outcomes
+
+@KosmidisZeileis2026 describes the XBX mixture for continuous responses with boundary values. The [betareg reference](https://cran.r-project.org/web/packages/betareg/refman/betareg.html) specifies `dist = "xbetax"` for the mixture and distinguishes its `mu` and `phi` from the observed response mean and precision. The registry already includes `extended_beta`; this is a validation target, not a new implementation. Do not confuse this model with grouped binomial counts, ordered beta or separate zero/one inflation. Avoid arbitrary jitter. Verify explicit distribution selection, expected response and boundary probabilities against native predictions. The current adapter cannot replace required random experimental-unit effects with fixed effects silently.
+
+## Distributional and category targets
+
+The [gamlss2 family interface](https://gamlss-dev.github.io/gamlss2/man/gamlss2.family.html), [prediction method](https://gamlss-dev.github.io/gamlss2/man/predict.gamlss2.html), and [random-effects documentation](https://gamlss-dev.github.io/gamlss2/man/random.html) motivate an initial fixed-effects adapter with an explicit family, named parameter mapping and one formula per active predictor. Random-effect terms are documented in the backend, but do not authorize their use in agriGLMflow until nested units, effective degrees of freedom, uncertainty and simulation are checked. Family parameters need not equal response moments. Quantiles and probabilities depend on the joint distributional parameters, so propagate joint uncertainty. Penalized likelihood comparisons are not ordinary nested-model deviance tests without justification. VGAM category probabilities must sum to one and respect their joint covariance; composition means and multinomial probabilities are different estimands. Keep category letters disabled pending evidence.
+
+## Diagnostic targets
+
+The [DHARMa 0.5.1 vignette](https://cran.r-project.org/web/packages/DHARMa/vignettes/DHARMa.html) distinguishes conditional residual simulation, useful for within-unit dispersion, from unconditional simulation of the full hierarchy. Report both as complementary checks when supported. Never simulate independent observations when the declared model requires shared effects. For temporal or spatial correlation, account for repeated coordinates/times and grouping before tests; grouped residuals require correctly aligned data. For GAMLSS and VGAM, validate predictive draws, dimensions, discreteness and fitted-row correspondence before external DHARMa residual creation. The [gamlss2 residual method](https://gamlss-dev.github.io/gamlss2/man/residuals.gamlss2.html) provides randomized quantile residuals for discrete distributions. A residual test is a diagnostic, not a model selection rule.
+
+The machine-readable software observations and implementation gates are in `inst/metadata/software_snapshot_02A.csv` and `inst/metadata/implementation_gates_02A.csv`. These are specifications for local validation, not results.
+
+
+## Benchmark specification 02B
+
+The six frozen experiment L scenarios now have a paired runner, with both
+adapters fitted to the same independent units. The NB2 size is the common
+quadratic dispersion parameter; beta-binomial precision is converted to
+within-unit correlation as rho = 1/(1 + precision); ZINB parent means are
+kept separate from overall means and structural-zero probabilities. See the
+[glmmTMB family reference](https://glmmtmb.github.io/glmmTMB/reference/nbinom2.html),
+[VGAM beta-binomial documentation](https://search.r-project.org/CRAN/refmans/VGAM/html/betabinomial.html)
+and [VGAM ZINB documentation](https://search.r-project.org/CRAN/refmans/VGAM/html/zinegbinomial.html).
+Numerical tolerance is an engineering diagnostic, not a test of statistical
+equivalence. Missing dependencies and inadmissible fits are not successes.
+The prospective benchmark matrix is in `inst/metadata/benchmark_protocol_02B.csv`.
+No numerical result is reported before local R execution.
+
+## Scientific validation protocol 02C
+
+The supplementary simulation grid follows the ADEMP framework of
+@MorrisWhiteCrowther2019. It separates global and partial nulls, specifies
+link-scale hypotheses and keeps fixed-block and random-block models distinct.
+Missing inference is not a negative test. Report conditional performance and
+worst-case bounds over all attempted replicates. FDR under a partial null is
+the mean false discovery proportion, not the probability of any false discovery.
+The proposed tolerance gates are prospective engineering and statistical
+calibration criteria, not proof of universal error control. DHARMa conditional
+and unconditional simulations are complementary; sensitivity and false-positive
+rates are reported without using them to select a model. No simulation result
+has been generated in this development environment. See the supplementary
+runner and scientific gates under `inst/simulation` and `inst/metadata`.
+
+
+## Candidate release guide
+
+`vignette("v20-integrated-guide", package = "agriGLMflow")`. Examples and results still require local R validation.
+
+
 # References
+
+::: {#refs}
+:::

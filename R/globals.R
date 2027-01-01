@@ -14,9 +14,11 @@ utils::globalVariables(c(
   "level",
   "lower",
   "observed",
+  "expected",
   "outcome",
   "prediction",
   "probability",
+  "parameter",
   "residual",
   "root_difference",
   "upper",
@@ -32,5 +34,8 @@ utils::globalVariables(c(
   ".",
   # R CMD check false positives
   "x",
-  "yintercept"
+  "yintercept",
+  "delta",
+  "label",
+  "se"
 ))
