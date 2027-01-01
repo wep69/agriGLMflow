@@ -1,7 +1,7 @@
 Package: agriGLMflow
 Type: Package
 Title: Unified Generalized, Mixed and Distributional Modelling Workflows for Agricultural Experiments
-Version: 1.0.0
+Version: 1.0.0.9001
 Authors@R: c(
     person(
       given = c("Walter", "Esfrain"),

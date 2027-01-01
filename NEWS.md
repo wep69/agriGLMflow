@@ -1,3 +1,23 @@
+# agriGLMflow 1.0.0.9001
+
+* Eight further executed, self-contained README examples (Examples
+  9-16, basic to advanced, English, with tables, figures and
+  interpretation), including the 1.0.0 additions: TOST equivalence,
+  estimand/AME, wild cluster bootstrap and cluster-robust inference,
+  CRPS predictive scoring, and the opt-in `brms` engine with prior
+  governance. Identical scripts are kept in `tools/readme-ex09.R` to
+  `tools/readme-ex16.R`.
+
+* Defect fix (found while elaborating the post-1.0.0 README examples):
+  cluster-robust CR0/CR1 covariance and the wild cluster score bootstrap
+  paired `stats::vcov(fit)` -- which already carries the dispersion phi --
+  with the unscaled score, so standard errors were inflated by phi itself
+  (sigma^2 for Gaussian fits; the estimated dispersion for quasi/Gamma
+  families). Poisson/binomial (phi = 1) were unaffected. Both paths now
+  use the unscaled inverse Fisher information `(X'WX)^-1`, where phi
+  cancels against the score scaling, and regression tests check the
+  Gaussian, Gamma and quasi-Poisson sandwiches against manual references.
+
 # agriGLMflow 1.0.0
 
 * Defect fixes recorded during the Phase H closing (before publication):

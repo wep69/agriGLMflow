@@ -20,6 +20,22 @@
   if (weights == "webb") .webb_weights(n) else .rademacher_weights(n)
 }
 
+# Unscaled inverse Fisher information (X'WX)^-1 for a stats GLM, with
+# W = (dmu/deta)^2 / Var(mu). This is the bread that pairs with the
+# unscaled score S = x (y - mu) (dmu/deta) / Var(mu): in the sandwich
+# V = bread meat bread and in the wild one-step update the dispersion
+# phi cancels (model covariance phi (X'WX)^-1 times score S/phi), so
+# using stats::vcov(fit) here would inflate standard errors by phi
+# (sigma^2 for Gaussian fits, the estimated dispersion for quasi/Gamma).
+.unscaled_bread <- function(X, dmu, var_mu) {
+  W <- dmu^2 / var_mu
+  bread <- tryCatch(solve(crossprod(X * W, X)), error = function(e) NULL)
+  if (is.null(bread) || any(!is.finite(bread)))
+    .agri_abort("Fisher information is not invertible for this fit; cluster-robust/wild inference is blocked rather than repaired.")
+  dimnames(bread) <- list(colnames(X), colnames(X))
+  bread
+}
+
 # Wild cluster plan: residuals are reweighted at the highest independent
 # unit; the design, covariates and cluster sizes stay fixed. Restricted to
 # stats GLMs in this phase: for mixed models the residual decomposition
@@ -27,8 +43,12 @@
 # Wild cluster score bootstrap (Kline & Santos 2012): cluster score sums
 # are reweighted and a one-step estimator is formed,
 #   beta* = beta + V %*% sum_g w_g S_g,
-# with V the model covariance (inverse Fisher information, dispersion
-# included) and S_g the cluster score. This avoids pseudo-responses
+# with V the unscaled inverse Fisher information (X'WX)^-1 and S_g the
+# cluster score without the 1/phi factor: the dispersion cancels between
+# the two, so V must NOT be stats::vcov(fit) (which already carries phi).
+# Pairing vcov(fit) with the unscaled score inflates every standard error
+# by phi itself (sigma^2 for Gaussian fits); Poisson/binomial (phi = 1)
+# were unaffected. This avoids pseudo-responses
 # outside the response support (non-integer/negative counts), which a
 # residual wild bootstrap would produce for GLMs. Restricted to stats
 # GLMs in this phase: for mixed models the residual/score decomposition
@@ -72,7 +92,8 @@
   colnames(cluster_scores) <- colnames(X)
   list(unit = unit, mode = "wild_cluster", n_units = length(groups),
        strata = groups, weights = weights, beta = beta,
-       bread = stats::vcov(fit), cluster_scores = cluster_scores,
+       bread = .unscaled_bread(X, dmu, var_mu),
+       cluster_scores = cluster_scores,
        terms = stats::delete.response(stats::terms(fit)),
        xlevels = fit$xlevels, linkinv = fam$linkinv)
 }
@@ -126,9 +147,11 @@
     var_mu <- fam$variance(mu)
     if (any(!is.finite(dmu)) || any(!is.finite(var_mu)) || any(var_mu <= 0))
       .agri_abort("Cluster-robust score is not finite for this fit.")
-    # Score contributions: x_i * (y_i - mu_i) * dmu/deta / Var(mu_i).
+    # Score contributions: x_i * (y_i - mu_i) * dmu/deta / Var(mu_i),
+    # paired with the unscaled bread so the dispersion cancels (see
+    # .unscaled_bread); stats::vcov(fit) would inflate SEs by phi.
     S <- X * ((y - mu) * dmu / var_mu)
-    bread <- stats::vcov(fit)
+    bread <- .unscaled_bread(X, dmu, var_mu)
     meat <- matrix(0, ncol(X), ncol(X))
     for (g in split(seq_len(nrow(X)), cl)) {
       s <- colSums(S[g, , drop = FALSE])

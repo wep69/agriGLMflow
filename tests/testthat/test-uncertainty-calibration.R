@@ -79,6 +79,93 @@ test_that("cluster-robust CR1/CR0 are PD and CR2 needs clubSandwich", {
   expect_true(all(ct$table$df == G - 1L))
 })
 
+test_that("Gaussian CR0/CR1 and wild cluster match the manual sandwich (no sigma^2 inflation)", {
+  # Regression test: pairing stats::vcov(fit) (dispersion included) with
+  # the unscaled score inflated Gaussian SEs by phi = sigma^2 itself.
+  set.seed(20270101)
+  G <- 12L
+  block <- factor(rep(seq_len(G), each = 6))
+  trt <- factor(rep(c("A", "B"), G * 3))
+  b <- stats::rnorm(G, 0, 1.5)[as.integer(block)]
+  y <- 10 + ifelse(trt == "B", 2, 0) + b + stats::rnorm(G * 6, 0, 3)
+  d <- data.frame(block = block, trt = trt, y = y)
+  m <- agri_model(d, formula = y ~ trt, family = "gaussian", engine = "stats")
+  skip_if_not(.model_admissible(m), "fixture fit inadmissible")
+  fit <- m$engine_fit
+  phi <- summary(fit)$dispersion
+  expect_gt(phi, 4)  # fixture must keep phi far from 1 or the test is vacuous
+  # Independent manual cluster sandwich for the Gaussian linear model.
+  X <- stats::model.matrix(fit); e <- stats::residuals(fit)
+  bread0 <- solve(crossprod(X))
+  meat <- matrix(0, ncol(X), ncol(X))
+  for (g in split(seq_len(nrow(X)), d$block)) {
+    s <- colSums(X[g, , drop = FALSE] * e[g])
+    meat <- meat + tcrossprod(s)
+  }
+  V_ref <- bread0 %*% meat %*% bread0
+  V0 <- .cluster_robust_vcov(m, "block", "CR0")
+  V1 <- .cluster_robust_vcov(m, "block", "CR1")
+  expect_equal(unname(as.matrix(V0)), unname(V_ref), tolerance = 1e-8,
+               ignore_attr = TRUE)
+  n <- nrow(X); p <- ncol(X)
+  expect_equal(unname(as.matrix(V1)),
+               unname(V_ref * (G / (G - 1)) * ((n - 1) / (n - p))),
+               tolerance = 1e-8, ignore_attr = TRUE)
+  # Wild cluster: implied covariance bread meat bread equals CR0, and the
+  # replicate spread matches it (Webb weights have unit variance).
+  plan <- .wild_cluster_plan(m, "block")
+  expect_equal(unname(plan$bread), unname(bread0), tolerance = 1e-8)
+  V_wild <- plan$bread %*% crossprod(plan$cluster_scores) %*% plan$bread
+  expect_equal(unname(V_wild), unname(V_ref), tolerance = 1e-8)
+  boot <- suppressWarnings(agri_bootstrap(m, R = 2000L, type = "wild_cluster",
+                                          unit = "block", seed = 7L))
+  sd_trt <- stats::sd(boot$matrix[, "trtB"])
+  expect_lt(abs(sd_trt / sqrt(V_ref[2, 2]) - 1), 0.15)
+})
+
+test_that("estimated-dispersion families (Gamma, quasi-Poisson) are not rescaled by phi", {
+  # Same regression as the Gaussian case, phi on both sides of 1: the
+  # sandwich must equal I^-1 meat I^-1 with I = X'WX and the unscaled
+  # score, with no extra phi factor from stats::vcov(fit).
+  set.seed(20270102)
+  G <- 12L
+  block <- factor(rep(seq_len(G), each = 6))
+  trt <- factor(rep(c("A", "B"), G * 3))
+  fixtures <- list(
+    Gamma = data.frame(block = block, trt = trt,
+                       y = stats::rgamma(G * 6, shape = 4,
+                                         scale = rep(c(1.2, 1.8), G * 3))),
+    quasipoisson = data.frame(block = block, trt = trt,
+                              y = stats::rnbinom(G * 6, mu = rep(c(4, 7), G * 3),
+                                                 size = 1.5)))
+  for (fam in names(fixtures)) {
+    d <- fixtures[[fam]]
+    m <- agri_model(d, formula = y ~ trt, family = fam, engine = "stats")
+    skip_if_not(.model_admissible(m), "fixture fit inadmissible")
+    fit <- m$engine_fit
+    phi <- summary(fit)$dispersion
+    expect_true(abs(phi - 1) > 0.2,
+                info = paste(fam, "fixture phi too close to 1:", phi))
+    X <- stats::model.matrix(fit); mu <- as.numeric(stats::fitted(fit))
+    eta <- as.numeric(stats::predict(fit, type = "link"))
+    dmu <- fit$family$mu.eta(eta); var_mu <- fit$family$variance(mu)
+    S <- X * ((d$y - mu) * dmu / var_mu)
+    meat <- matrix(0, ncol(X), ncol(X))
+    for (g in split(seq_len(nrow(X)), d$block)) {
+      s <- colSums(S[g, , drop = FALSE])
+      meat <- meat + tcrossprod(s)
+    }
+    bread0 <- solve(crossprod(X * (dmu^2 / var_mu), X))
+    V_ref <- bread0 %*% meat %*% bread0
+    V0 <- .cluster_robust_vcov(m, "block", "CR0")
+    expect_equal(unname(as.matrix(V0)), unname(V_ref), tolerance = 1e-8,
+                 ignore_attr = TRUE, info = fam)
+    plan <- .wild_cluster_plan(m, "block")
+    V_wild <- plan$bread %*% crossprod(plan$cluster_scores) %*% plan$bread
+    expect_equal(unname(V_wild), unname(V_ref), tolerance = 1e-8, info = fam)
+  }
+})
+
 test_that("KR/Satterthwaite refused outside lme4, df screened", {
   set.seed(5)
   d <- data.frame(block = factor(rep(1:6, each = 4)),
